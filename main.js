@@ -1,6 +1,6 @@
 // Ben music — العملية الرئيسية: فحص المجلدات، قراءة بيانات الأغاني، حفظ الحالة.
 
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, Tray, nativeImage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
@@ -21,6 +21,8 @@ let problems = [];
 let scanning = false;
 let progress = { done: 0, total: 0 };
 let mm = null;
+let tray = null;
+let isQuitting = false;
 
 const userFile = (name) => path.join(app.getPath('userData'), name);
 
@@ -394,6 +396,11 @@ function createWindow() {
   mainWin.loadFile(path.join(__dirname, 'src', 'index.html'));
   mainWin.once('ready-to-show', () => mainWin.show());
   mainWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWin.on('close', (e) => {
+    if (isQuitting) return;
+    e.preventDefault();
+    if (mainWin && !mainWin.isDestroyed()) mainWin.hide();
+  });
   mainWin.on('closed', () => {
     mainWin = null;
   });
@@ -586,15 +593,38 @@ ipcMain.handle('mini:state', async (_e, payload) => {
   return true;
 });
 
+function showMainWindow() {
+  if (!mainWin || mainWin.isDestroyed()) createWindow();
+  if (mainWin.isMinimized()) mainWin.restore();
+  mainWin.show();
+  mainWin.focus();
+}
+
+function createTray() {
+  if (tray) return;
+  try {
+    const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'icon.ico'));
+    tray = new Tray(icon);
+  } catch (e) {
+    try { tray = new Tray(path.join(__dirname, 'assets', 'icon.ico')); } catch (e2) { tray = null; return; }
+  }
+  tray.setToolTip('Ben music');
+  const menu = Menu.buildFromTemplate([
+    { label: 'فتح Ben music', click: () => showMainWindow() },
+    { type: 'separator' },
+    { label: 'إغلاق', click: () => { isQuitting = true; app.quit(); } }
+  ]);
+  tray.setContextMenu(menu);
+  tray.on('click', () => showMainWindow());
+  tray.on('double-click', () => showMainWindow());
+}
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (mainWin) {
-      if (mainWin.isMinimized()) mainWin.restore();
-      mainWin.focus();
-    }
+    showMainWindow();
   });
 
   app.whenReady().then(async () => {
@@ -622,10 +652,16 @@ if (!gotLock) {
 
     createWindow();
     scanAll();
+    createTray();
+  });
+
+  app.on('before-quit', () => {
+    isQuitting = true;
+    try { writeState(); } catch (e) {}
   });
 
   app.on('window-all-closed', () => {
+    // Keep app running in background (tray).
     writeState();
-    app.quit();
   });
 }
