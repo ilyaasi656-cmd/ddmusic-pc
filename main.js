@@ -284,6 +284,7 @@ function createWindow() {
     minWidth: 1000,
     minHeight: 640,
     backgroundColor: '#0d0d0f',
+    roundedCorners: false,
     title: 'DDMusic PC',
     show: false,
     autoHideMenuBar: true,

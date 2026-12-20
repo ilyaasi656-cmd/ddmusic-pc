@@ -176,7 +176,7 @@ svg { width: 22px; height: 22px; fill: currentColor; display: block; }
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 6px 34px 132px;
+  padding: 6px 34px 96px;
   scrollbar-width: none;
 }
 .view::-webkit-scrollbar { display: none; }
@@ -880,7 +880,7 @@ select {
   overflow: hidden;
   left: 16px;
   right: 16px;
-  bottom: 14px;
+  bottom: 8px;
   height: 82px;
   border-radius: 22px;
   background: linear-gradient(180deg, rgba(46, 50, 52, 0.92), rgba(34, 37, 40, 0.94));
@@ -1248,7 +1248,8 @@ select {
   justify-content: flex-start;
   padding: 58px 24px 26px;
   gap: 0;
-  overflow-y: auto;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 .overlay.theme-sunset { background: linear-gradient(180deg, #7a2e1e 0%, #2a120e 45%, #0c0c0f 100%); }
 .overlay.theme-ocean { background: linear-gradient(180deg, #14506b 0%, #0e2333 45%, #0b0c10 100%); }

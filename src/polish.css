@@ -95,7 +95,7 @@ body { -webkit-font-smoothing: antialiased; }
 .icon-btn:hover { transform: translateY(-1px); }
 .brand .logo { letter-spacing: 0.2px; }
 
-.view { padding: 8px 38px 136px; }
+.view { padding: 8px 38px 100px; }
 .view.anim { animation: viewIn 0.32s cubic-bezier(0.2, 0.7, 0.2, 1); }
 @keyframes viewIn {
   from { opacity: 0; transform: translateY(10px); }
