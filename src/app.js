@@ -1101,7 +1101,6 @@
         <div class="search"><span>${ICON.search}</span><input id="songsSearch" placeholder="${L('بحث عن أغنية أو فنان…')}" value="${esc(S.songsQuery)}" /></div>
         <select id="songsSort">${opts.map(([v, l]) => `<option value="${v}"${S.sort === v ? ' selected' : ''}>${L(l)}</option>`).join('')}</select>
         <button class="btn" data-act="play-list" data-list="songs">${ICON.play} ${L('تشغيل الكل')}</button>
-        <button class="btn" data-act="fav-all">${ICON.heart} ${L('إضافة الكل إلى المفضلة')}</button>
       </div>
     </div>
     <div class="tlist" id="songsList"></div>`;
