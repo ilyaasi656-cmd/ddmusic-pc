@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
-const OUT_DIR = path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'DDMusic PC', 'covers');
+const OUT_DIR = path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Ben music', 'covers');
 const cand = JSON.parse(fs.readFileSync(path.join(__dirname, 'cover-candidates.json'), 'utf8'));
 
 // id -> [نص البحث, رقم النتيجة] أو [نص بحث مخصص, 0]

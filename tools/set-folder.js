@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
-const f = path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'DDMusic PC', 'ddmusic-state.json');
+const f = path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Ben music', 'ddmusic-state.json');
 const s = JSON.parse(fs.readFileSync(f, 'utf8'));
 const dir = process.argv[2] || path.join(os.homedir(), 'Documents', 'music');
 s.folders = [path.resolve(dir)];

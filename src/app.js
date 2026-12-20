@@ -1,4 +1,4 @@
-// DDMusic PC — الواجهة: المكتبة، قوائم التشغيل، والمشغل.
+// Ben music — الواجهة: المكتبة، قوائم التشغيل، والمشغل.
 (() => {
   'use strict';
 
@@ -904,7 +904,7 @@
     const plTitle = $('#plTitle');
     if (plTitle) plTitle.textContent = t ? t.title : L('اختر أغنية');
     const plSub = $('#plSub');
-    if (plSub) plSub.textContent = t ? (t.artist || L('فنان غير معروف')) + (t.album ? ' · ' + t.album : '') : 'DDMusic PC';
+    if (plSub) plSub.textContent = t ? (t.artist || L('فنان غير معروف')) + (t.album ? ' · ' + t.album : '') : 'Ben music';
     const sb = $('#shuffleBtn');
     if (sb) sb.classList.toggle('is-on', !!ST.settings.shuffle);
     const rep = ST.settings.repeat || 'off';
@@ -1308,7 +1308,7 @@
     try {
       info = await api.info();
     } catch (e) {}
-    await modal(`<h3>${L('حول DDMusic PC')}</h3>
+    await modal(`<h3>${L('حول Ben music')}</h3>
       <p class="mtext">${L('نسخة الكمبيوتر من مشغل الموسيقى. تقرأ ملفات الصوت في مجلداتك وتُظهر الأغاني والألبومات والفنانين والصور.')}</p>
       <div class="plist">
         <div class="pitem"><span>${L('الأغاني في المكتبة')}</span><small>${T.length}</small></div>
@@ -2822,7 +2822,7 @@
       </div>
       <div class="set-group"><h3>${L('المساعدة')}</h3>
         ${row('problems', ICON.warn, L('المشاكل'), LF('ملفات تعذرت قراءتها: {n}', { n: problems.length }))}
-        ${row('about', ICON.info, L('حول DDMusic PC'), L('معلومات التطبيق'))}
+        ${row('about', ICON.info, L('حول Ben music'), L('معلومات التطبيق'))}
       </div>`;
   }
 

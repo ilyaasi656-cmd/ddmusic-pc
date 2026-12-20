@@ -1,4 +1,4 @@
-// DDMusic PC — ترجمة الواجهة (العربية / الإنجليزية).
+// Ben music — ترجمة الواجهة (العربية / الإنجليزية).
 (() => {
   'use strict';
 
@@ -108,7 +108,7 @@
     'إزالة المجلد': 'Remove folder',
     'هل تريد إزالة "{name}" من المكتبة؟ لن تُحذف الملفات من جهازك.': 'Remove "{name}" from the library? Files on your device will not be deleted.',
     'لا توجد مشاكل. كل ملفات الموسيقى تعمل.': 'No problems. All music files work.',
-    'حول DDMusic PC': 'About DDMusic PC',
+    'حول Ben music': 'About Ben music',
     'نسخة الكمبيوتر من مشغل الموسيقى. تقرأ ملفات الصوت في مجلداتك وتُظهر الأغاني والألبومات والفنانين والصور.': 'The PC version of the music player. It reads audio files in your folders and shows songs, albums, artists and covers.',
     'الأغاني في المكتبة': 'Songs in library',
     'المجلدات': 'Folders',

@@ -1,4 +1,4 @@
-// DDMusic PC — الجسر الآمن بين الواجهة والنظام.
+// Ben music — الجسر الآمن بين الواجهة والنظام.
 
 const { contextBridge, ipcRenderer } = require('electron');
 

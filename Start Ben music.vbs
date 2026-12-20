@@ -1,4 +1,4 @@
-' تشغيل DDMusic PC بدون نافذة أوامر
+' تشغيل Ben music بدون نافذة أوامر
 Set fso = CreateObject("Scripting.FileSystemObject")
 base = fso.GetParentFolderName(WScript.ScriptFullName)
 Set sh = CreateObject("WScript.Shell")

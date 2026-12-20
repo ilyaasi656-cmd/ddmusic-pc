@@ -14,7 +14,7 @@
   function update(p) {
     if (!p) return;
     playing = !!p.playing;
-    $('#title').textContent = p.title || 'DDMusic Mini';
+    $('#title').textContent = p.title || 'Ben music Mini';
     $('#sub').textContent = p.artist ? (p.artist + (p.album ? ' · ' + p.album : '')) : '—';
     $('#art').innerHTML = p.cover ? `<img src="${p.cover}" alt="" />` : artHtml();
     $('#playBtn').innerHTML = playing ? pauseIcon : playIcon;

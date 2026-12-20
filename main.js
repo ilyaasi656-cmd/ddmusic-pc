@@ -1,4 +1,4 @@
-// DDMusic PC — العملية الرئيسية: فحص المجلدات، قراءة بيانات الأغاني، حفظ الحالة.
+// Ben music — العملية الرئيسية: فحص المجلدات، قراءة بيانات الأغاني، حفظ الحالة.
 
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
 const path = require('node:path');
@@ -379,7 +379,7 @@ function createWindow() {
     minHeight: 640,
     backgroundColor: '#0d0d0f',
     roundedCorners: false,
-    title: 'DDMusic PC',
+    title: 'Ben music',
     show: false,
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'assets', 'icon.ico'),
@@ -554,7 +554,7 @@ function createMiniWindow() {
     resizable: false,
     skipTaskbar: true,
     backgroundColor: '#00000000',
-    title: 'DDMusic Mini',
+    title: 'Ben music Mini',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -598,7 +598,15 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
-    try { app.setAppUserModelId('com.ddmusic.pc'); } catch (e) {}
+    try { app.setAppUserModelId('com.ben.music'); } catch (e) {}
+    // ترحيل بيانات الإصدار السابق (DDMusic PC -> Ben music) للحفاظ على الإعدادات والأغلفة
+    try {
+      const oldData = path.join(app.getPath('appData'), 'DDMusic PC');
+      const newData = app.getPath('userData');
+      if (oldData !== newData && fs.existsSync(oldData) && !fs.existsSync(newData)) {
+        fs.renameSync(oldData, newData);
+      }
+    } catch (e) {}
     loadState();
     loadCache();
 
