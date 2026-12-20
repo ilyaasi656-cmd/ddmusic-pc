@@ -109,6 +109,94 @@ function trackId(file) {
   return crypto.createHash('sha1').update(file.toLowerCase()).digest('hex').slice(0, 12);
 }
 
+// تنظيف اسم الأغنية: إزالة الأرقام/النصوص الغريبة (AudioCutter_, طوابع زمنية، [Official]، (Lyrics) ...)
+function cleanTitle(s) {
+  if (!s) return s;
+  let t = String(s);
+  t = t.replace(/^AudioCutter[_\s-]*/i, '');
+  // remove trailing timestamp like _1768400596957
+  t = t.replace(/[_\s-]+\d{8,}$/g, '');
+  // remove bracketed/parenthesized junk containing digits or keywords
+  const junkRe = /\s*[\(\[][^(\[]*(official|lyrics|audio|video|mp3|pm|slowed|sped|music video|visualizer|clip|hd|4k)[^(\[]*[\)\]]/gi;
+  t = t.replace(junkRe, '');
+  // remove parenthetical groups that are purely timestamps/numbers
+  t = t.replace(/\s*[\(\[][^)\]]*\d{6,}[^)\]]*[\)\]]/g, '');
+  // remove trailing dangling numbers/timestamps after separators
+  t = t.replace(/[_\s-]+\d{6,}$/g, '');
+  // collapse whitespace/underscores
+  t = t.replace(/[_]+/g, ' ');
+  t = t.replace(/\s{2,}/g, ' ').trim();
+  // remove trailing dots/spaces
+  t = t.replace(/[\s._-]+$/g, '').trim();
+  return t || s;
+}
+
+function cleanArtist(s) {
+  if (!s) return s;
+  let t = String(s);
+  t = t.replace(/^AudioCutter[_\s-]*/i, '');
+  t = t.replace(/[_\s-]+\d{8,}$/g, '');
+  t = t.replace(/\s{2,}/g, ' ').trim();
+  return t || s;
+}
+
+const coverTried = new Set();
+async function searchCoverDeezer(q) {
+  try {
+    const url = 'https://api.deezer.com/search?q=' + encodeURIComponent(q) + '&limit=5';
+    const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    const j = await r.json();
+    const data = (j && j.data) || [];
+    for (const x of data) {
+      const cover = (x.album && (x.album.cover_xl || x.album.cover_big || x.album.cover_medium)) || '';
+      if (cover) return { cover, title: x.title, artist: x.artist && x.artist.name };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchCoverForTrack(t) {
+  if (!t || !t.id || coverTried.has(t.id)) return false;
+  coverTried.add(t.id);
+  if (t.cover) return false; // already has cover
+  const q = [cleanTitle(t.title), t.artist].filter(Boolean).join(' ').trim();
+  if (!q) return false;
+  const res = await searchCoverDeezer(q);
+  if (!res || !res.cover) return false;
+  try {
+    const r = await fetch(res.cover, { signal: AbortSignal.timeout(20000) });
+    if (!r.ok) return false;
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 1000) return false;
+    const dir = path.join(app.getPath('userData'), 'covers');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, t.id + '.jpg'), buf);
+    coverMem.set(t.id, 'data:image/jpeg;base64,' + buf.toString('base64'));
+    t.cover = coverMem.get(t.id);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function enrichCovers() {
+  const list = (tracks || []).slice();
+  let changed = false;
+  for (const t of list) {
+    if (!t || t.cover) continue;
+    try {
+      const ok = await fetchCoverForTrack(t);
+      if (ok) changed = true;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 350));
+  }
+  if (changed) {
+    try { send('library:updated', { tracks, problems }); } catch {}
+  }
+}
+
 async function getMM() {
   if (!mm) mm = await import('music-metadata');
   return mm;
@@ -198,6 +286,8 @@ async function readMeta(file) {
     broken = String((e && e.message) || e || 'parse error');
   }
 
+  meta.title = cleanTitle(meta.title);
+  meta.artist = cleanArtist(meta.artist);
   const entry = { mtimeMs: st.mtimeMs, size: st.size, meta, broken };
   cache[file] = entry;
   return entry;
@@ -246,6 +336,8 @@ async function scanAll() {
           const cover = getCover(id);
           if (cover) meta.cover = cover;
           const t = Object.assign({ id, path: f, url: pathToFileURL(f).href }, meta);
+          if (t.title) t.title = cleanTitle(t.title);
+          if (t.artist) t.artist = cleanArtist(t.artist);
           out[idx] = t;
           if (entry.broken && !meta.duration) bad.push({ path: f, reason: entry.broken });
         }
@@ -275,6 +367,8 @@ async function scanAll() {
     scanning = false;
   }
   send('library:updated', { tracks, problems });
+  // بحث تلقائي عن أغلفة للمسارات التي لا تملك صورة
+  enrichCovers().catch(() => {});
 }
 
 function createWindow() {
