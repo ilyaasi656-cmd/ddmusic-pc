@@ -743,7 +743,7 @@
       // baseline
       ctx.fillStyle = 'rgba(255,255,255,0.06)';
       ctx.fillRect(0, h - 1, w, 1);
-      const col = getComputedStyle(document.documentElement).getPropertyValue('--amb1').trim() || '255 122 46';
+      const col = (getComputedStyle(document.documentElement).getPropertyValue('--amb1').trim() || '255 122 46').replace(/\s+/g, ', ');
       const bars = 64;
       const bw = w / bars;
       if (an && S.playing) {
@@ -816,7 +816,7 @@
       ctx.clearRect(0, 0, w, h);
       let an = EQG.analyser;
       if (!an) { try { ensureEqGraph(); an = EQG.analyser; } catch (e) {} }
-      const col = getComputedStyle(document.documentElement).getPropertyValue('--amb1').trim() || '255 122 46';
+      const col = (getComputedStyle(document.documentElement).getPropertyValue('--amb1').trim() || '255 122 46').replace(/\s+/g, ', ');
       if (!an || !S.playing) {
         const t = performance.now() / 1000;
         const bars = Math.max(24, Math.floor(w / 6));
@@ -2363,6 +2363,7 @@
 
   function ensureEqGraph() {
     if (EQG.ctx) return true;
+    if (EQG.analyser && EQG.analyser.context) { EQG.ctx = EQG.analyser.context; return true; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     try {
