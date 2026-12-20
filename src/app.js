@@ -1067,12 +1067,7 @@
     const fav = favorites();
     const most = mostPlayed();
     const feat = featured();
-    let h = `<div class="home-actions">
-      <button class="act-btn" data-act="play-list" data-list="all">${ICON.play}<span>${L('تشغيل')}</span></button>
-      <button class="act-btn" data-act="shuffle-list" data-list="all">${ICON.shuffle}<span>${L('تبديل عشوائي')}</span></button>
-      <button class="act-btn" data-act="scan">${ICON.scan}<span>${L('فحص الموسيقى')}</span></button>
-      <button class="act-btn" data-act="problems">${ICON.warn}<span>${L('المشاكل')}</span></button>
-    </div>`;
+    let h = T.length ? `<button class="home-shuffle-fab" data-act="shuffle-list" data-list="all" title="${L('تشغيل عشوائي')}">${ICON.shuffle}<span>${L('تشغيل عشوائي')}</span></button>` : '';
 
     if (!T.length) {
       h += S.scan ? `<div class="empty small"><p>${L('جاري فحص الموسيقى في جهازك…')}</p></div>` : emptyState();
