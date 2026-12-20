@@ -382,7 +382,7 @@ function createWindow() {
     title: 'DDMusic PC',
     show: false,
     autoHideMenuBar: true,
-    icon: path.join(__dirname, 'assets', 'icon.png'),
+    icon: path.join(__dirname, 'assets', 'icon.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -598,6 +598,7 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
+    try { app.setAppUserModelId('com.ddmusic.pc'); } catch (e) {}
     loadState();
     loadCache();
 

@@ -743,13 +743,13 @@
       // baseline
       ctx.fillStyle = 'rgba(255,255,255,0.06)';
       ctx.fillRect(0, h - 1, w, 1);
-      if (an) {
+      const col = getComputedStyle(document.documentElement).getPropertyValue('--amb1').trim() || '255 122 46';
+      const bars = 64;
+      const bw = w / bars;
+      if (an && S.playing) {
         const data = new Uint8Array(an.frequencyBinCount);
         an.getByteFrequencyData(data);
-        const bars = 64;
         const step = Math.max(1, Math.floor(data.length / bars));
-        const bw = w / bars;
-        const col = getComputedStyle(document.documentElement).getPropertyValue('--amb1').trim() || '255 122 46';
         for (let i = 0; i < bars; i++) {
           let v = 0;
           for (let j = 0; j < step; j++) v += data[i * step + j] || 0;
@@ -761,7 +761,25 @@
           grad.addColorStop(1, 'rgba(' + col + ',0.25)');
           ctx.fillStyle = grad;
           const r = Math.min(4, bw * 0.35);
-          // rounded bar
+          ctx.beginPath();
+          ctx.moveTo(x + r, h - bh);
+          ctx.lineTo(x + bw - r, h - bh);
+          ctx.quadraticCurveTo(x + bw, h - bh, x + bw, h - bh + r);
+          ctx.lineTo(x + bw, h);
+          ctx.lineTo(x, h);
+          ctx.lineTo(x, h - bh + r);
+          ctx.quadraticCurveTo(x, h - bh, x + r, h - bh);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else {
+        const t = performance.now() / 1000;
+        for (let i = 0; i < bars; i++) {
+          const v = (Math.sin(t * 2.2 + i * 0.32) * 0.5 + 0.5) * 0.28 + 0.08;
+          const bh = Math.max(2, v * h);
+          const x = i * bw;
+          ctx.fillStyle = 'rgba(' + col + ',0.45)';
+          const r = Math.min(4, bw * 0.35);
           ctx.beginPath();
           ctx.moveTo(x + r, h - bh);
           ctx.lineTo(x + bw - r, h - bh);
@@ -1088,6 +1106,7 @@
         <div class="search"><span>${ICON.search}</span><input id="songsSearch" placeholder="${L('بحث عن أغنية أو فنان…')}" value="${esc(S.songsQuery)}" /></div>
         <select id="songsSort">${opts.map(([v, l]) => `<option value="${v}"${S.sort === v ? ' selected' : ''}>${L(l)}</option>`).join('')}</select>
         <button class="btn" data-act="play-list" data-list="songs">${ICON.play} ${L('تشغيل الكل')}</button>
+        <button class="btn" data-act="fav-all">${ICON.heart} ${L('إضافة الكل إلى المفضلة')}</button>
       </div>
     </div>
     <div class="tlist" id="songsList"></div>`;
@@ -1354,6 +1373,17 @@
     renderView();
     renderSheet();
     paintOverlay();
+  }
+
+  function addAllFavorites() {
+    if (!T.length) return toast(L('لا توجد أغاني.'));
+    let n = 0;
+    for (const t of T) {
+      if (!ST.favorites[t.id]) { ST.favorites[t.id] = Date.now(); n++; }
+    }
+    save();
+    renderView();
+    toast(LF('أُضيفت {n} أغنية إلى المفضلة', { n }));
   }
 
   function addToPlaylist(pid, id) {
@@ -1648,6 +1678,7 @@
     }
     if (act === 'options-trash') return trashCurrent();
     if (act === 'clear-library') return clearLibrary();
+    if (act === 'fav-all') return addAllFavorites();
     if (act === 'editor-export') return exportEdited();
     if (act === 'editor-reset') {
       const t = currentTrack();
