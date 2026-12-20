@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file:; media-src 'self' file:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DDMusic PC</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="polish.css" />
+</head>
+<body>
+  <div id="ambient" aria-hidden="true"><i class="amb a"></i><i class="amb b"></i><i class="amb c"></i></div>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand" data-act="go-home" title="الرئيسية" data-i18n-title="الرئيسية">
+        <span class="pro">PRO</span>
+        <span class="logo">DD<span class="l2">MUSIC</span></span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="searchBtn" title="بحث" aria-label="بحث" data-i18n-title="بحث"></button>
+        <button class="icon-btn" id="nowBtn" title="المشغل الآن" aria-label="المشغل الآن" data-i18n-title="المشغل الآن"></button>
+        <button class="icon-btn" id="miniBtn" title="مشغل صغير" aria-label="مشغل صغير" data-i18n-title="مشغل صغير"></button>
+        <button class="icon-btn" id="settingsBtn" title="الإعدادات" aria-label="الإعدادات" data-i18n-title="الإعدادات"></button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs" aria-label="الأقسام" data-i18n-aria="الأقسام"></nav>
+
+    <div class="scanbar" id="scanbar" hidden>
+      <i id="scanfill"></i>
+      <span id="scantext"></span>
+    </div>
+
+    <main class="view" id="view"></main>
+
+    <footer class="player" id="player">
+      <div class="pl-info" data-act="open-player" title="افتح المشغل" data-i18n-title="افتح المشغل">
+        <div class="pl-art" id="plArt"></div>
+        <div class="pl-text">
+          <div class="pl-title" id="plTitle">اختر أغنية</div>
+          <div class="pl-sub" id="plSub">DDMusic PC</div>
+        </div>
+      </div>
+
+      <div class="pl-controls">
+        <button class="pbtn" id="prevBtn" title="السابق" data-i18n-title="السابق"></button>
+        <button class="pbtn main" id="playBtn" title="تشغيل" data-i18n-title="تشغيل"></button>
+        <button class="pbtn" id="nextBtn" title="التالي" data-i18n-title="التالي"></button>
+      </div>
+
+      <div class="pl-progress" dir="ltr">
+        <span id="curTime">0:00</span>
+        <div class="bar" id="seekBar"><i id="seekFill"></i></div>
+        <span id="durTime">0:00</span>
+      </div>
+
+      <div class="pl-extra">
+        <button class="pbtn small" id="shuffleBtn" title="تبديل عشوائي" data-i18n-title="تبديل عشوائي"></button>
+        <button class="pbtn small" id="repeatBtn" title="تكرار" data-i18n-title="تكرار"></button>
+        <button class="pbtn small" id="volBtn" title="كتم الصوت" data-i18n-title="كتم الصوت"></button>
+        <input type="range" id="volRange" min="0" max="1" step="0.01" dir="ltr" title="مستوى الصوت" data-i18n-title="مستوى الصوت" />
+      </div>
+      <canvas id="footViz" class="foot-viz" aria-hidden="true"></canvas>
+    </footer>
+
+    <div class="overlay" id="overlay" hidden></div>
+    <div class="sheet-back" id="sheetBack" hidden><div class="sheet" id="sheet"></div></div>
+    <div class="eq-screen" id="eqScreen" hidden></div>
+    <div id="toast"></div>
+  </div>
+
+  <audio id="audio" preload="metadata"></audio>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

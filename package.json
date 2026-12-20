@@ -1,0 +1,17 @@
+{
+  "name": "ddmusic-pc",
+  "productName": "DDMusic PC",
+  "version": "1.0.0",
+  "description": "DDMusic PC — مشغل موسيقى لجهاز الكمبيوتر",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "music-metadata": "^11.9.0"
+  },
+  "devDependencies": {
+    "electron": "39.8.10"
+  }
+}

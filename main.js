@@ -1,0 +1,527 @@
+// DDMusic PC — العملية الرئيسية: فحص المجلدات، قراءة بيانات الأغاني، حفظ الحالة.
+
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
+const path = require('node:path');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const crypto = require('node:crypto');
+const { pathToFileURL } = require('node:url');
+
+const AUDIO_EXT = new Set([
+  '.mp3', '.m4a', '.aac', '.flac', '.wav', '.ogg', '.oga', '.opus',
+  '.wma', '.aiff', '.aif', '.ape', '.wv', '.m4b', '.mp4'
+]);
+
+let mainWin = null;
+let miniWin = null;
+let state = null;
+let cache = {};
+let tracks = [];
+let problems = [];
+let scanning = false;
+let progress = { done: 0, total: 0 };
+let mm = null;
+
+const userFile = (name) => path.join(app.getPath('userData'), name);
+
+// أغلفة محفوظة في مجلد بيانات التطبيق (covers/<trackId>.jpg) تُقرأ كـ data URL.
+const coverMem = new Map();
+function getCover(id) {
+  if (coverMem.has(id)) return coverMem.get(id);
+  let out = '';
+  try {
+    const f = path.join(app.getPath('userData'), 'covers', id + '.jpg');
+    if (fs.existsSync(f)) {
+      const buf = fs.readFileSync(f);
+      if (buf.length > 0 && buf.length < 1500000) out = 'data:image/jpeg;base64,' + buf.toString('base64');
+    }
+  } catch {}
+  coverMem.set(id, out);
+  return out;
+}
+function uiLang() {
+  return state && state.settings && state.settings.lang === 'en' ? 'en' : 'ar';
+}
+const statePath = () => userFile('ddmusic-state.json');
+const cachePath = () => userFile('ddmusic-cache.json');
+
+function defaultState() {
+  return {
+    v: 1,
+    folders: [],
+    playlists: [],
+    favorites: {},
+    plays: {},
+    added: {},
+    settings: { shuffle: false, repeat: 'off', volume: 0.8 },
+    last: null
+  };
+}
+
+function loadJson(file, fallback) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
+
+function loadState() {
+  const saved = loadJson(statePath(), null);
+  const base = defaultState();
+  if (saved && typeof saved === 'object') {
+    state = Object.assign(base, saved);
+    state.settings = Object.assign(defaultState().settings, saved.settings || {});
+    if (!Array.isArray(state.folders)) state.folders = [];
+    if (!Array.isArray(state.playlists)) state.playlists = [];
+  } else {
+    state = base;
+    state._init = true;
+  }
+}
+
+let saveT = null;
+function writeState() {
+  try {
+    fs.writeFileSync(statePath(), JSON.stringify(state));
+  } catch (e) {
+    console.error('state save failed', e);
+  }
+}
+function queueSave() {
+  clearTimeout(saveT);
+  saveT = setTimeout(writeState, 300);
+}
+
+function loadCache() {
+  const c = loadJson(cachePath(), {});
+  cache = c && typeof c === 'object' ? c : {};
+}
+function writeCache() {
+  try {
+    fs.writeFileSync(cachePath(), JSON.stringify(cache));
+  } catch (e) {
+    console.error('cache save failed', e);
+  }
+}
+
+function trackId(file) {
+  return crypto.createHash('sha1').update(file.toLowerCase()).digest('hex').slice(0, 12);
+}
+
+async function getMM() {
+  if (!mm) mm = await import('music-metadata');
+  return mm;
+}
+
+async function walk(dir, out, depth) {
+  if (depth > 12) return;
+  let entries;
+  try {
+    entries = await fsp.readdir(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const e of entries) {
+    const name = e.name;
+    if (name.startsWith('.') || name.startsWith('$') || name === 'System Volume Information' || name === 'node_modules') continue;
+    const full = path.join(dir, name);
+    if (e.isDirectory()) {
+      await walk(full, out, depth + 1);
+    } else if (e.isFile() && AUDIO_EXT.has(path.extname(name).toLowerCase())) {
+      out.push(full);
+    }
+  }
+}
+
+async function readMeta(file) {
+  let st;
+  try {
+    st = await fsp.stat(file);
+  } catch {
+    return null;
+  }
+  const cached = cache[file];
+  if (cached && cached.mtimeMs === st.mtimeMs && cached.size === st.size && cached.meta) {
+    return cached;
+  }
+
+  const meta = {
+    title: path.basename(file).replace(/\.[^.]+$/, ''),
+    artist: '',
+    album: '',
+    albumArtist: '',
+    genre: '',
+    year: 0,
+    trackNo: 0,
+    duration: 0,
+    cover: '',
+    lyrics: ''
+  };
+  let broken = '';
+
+  try {
+    const m = await getMM();
+    const parsed = await m.parseFile(file, { duration: true, skipCovers: false });
+    const c = parsed.common || {};
+    if (c.title && String(c.title).trim()) meta.title = String(c.title).trim();
+    if (c.artist && String(c.artist).trim()) meta.artist = String(c.artist).trim();
+    if (c.album && String(c.album).trim()) meta.album = String(c.album).trim();
+    if (c.albumartist) meta.albumArtist = String(c.albumartist).trim();
+    if (Array.isArray(c.genre) && c.genre.length) meta.genre = String(c.genre[0]);
+    if (c.year) meta.year = Number(c.year) || 0;
+    if (c.track && c.track.no) meta.trackNo = Number(c.track.no) || 0;
+    try {
+      const lyr = c.lyrics;
+      let text = '';
+      if (Array.isArray(lyr)) {
+        text = lyr.map((l) => (typeof l === 'string' ? l : (l && l.text) || '')).join('\n').trim();
+      } else if (typeof lyr === 'string') {
+        text = lyr.trim();
+      }
+      if (text) meta.lyrics = text.slice(0, 8000);
+    } catch {}
+    if (parsed.format && parsed.format.duration) meta.duration = Math.round(parsed.format.duration * 1000) / 1000;
+    let pic = null;
+    try {
+      pic = m.selectCover ? m.selectCover(c.picture) : (c.picture && c.picture[0]);
+    } catch {
+      pic = c.picture && c.picture[0];
+    }
+    if (pic && pic.data) {
+      const buf = Buffer.from(pic.data);
+      if (buf.length > 0 && buf.length < 1200000) {
+        meta.cover = 'data:' + (pic.format || 'image/jpeg') + ';base64,' + buf.toString('base64');
+      }
+    }
+  } catch (e) {
+    broken = String((e && e.message) || e || 'parse error');
+  }
+
+  const entry = { mtimeMs: st.mtimeMs, size: st.size, meta, broken };
+  cache[file] = entry;
+  return entry;
+}
+
+function send(channel, data) {
+  if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send(channel, data);
+}
+
+async function scanAll() {
+  if (scanning) return;
+  scanning = true;
+  try {
+    const files = [];
+    const seen = new Set();
+    const roots = state.folders.map((f) => path.resolve(f));
+    for (const root of roots) {
+      const list = [];
+      await walk(root, list, 0);
+      for (const f of list) {
+        const key = f.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          files.push(f);
+        }
+      }
+    }
+
+    const total = files.length;
+    progress = { done: 0, total };
+    send('scan:progress', progress);
+
+    const out = new Array(total);
+    const bad = [];
+    let i = 0;
+    let done = 0;
+
+    async function worker() {
+      while (i < total) {
+        const idx = i++;
+        const f = files[idx];
+        const entry = await readMeta(f);
+        if (entry) {
+          const meta = Object.assign({}, entry.meta);
+          const id = trackId(f);
+          const cover = getCover(id);
+          if (cover) meta.cover = cover;
+          const t = Object.assign({ id, path: f, url: pathToFileURL(f).href }, meta);
+          out[idx] = t;
+          if (entry.broken && !meta.duration) bad.push({ path: f, reason: entry.broken });
+        }
+        done++;
+        progress = { done, total };
+        if (done % 8 === 0 || done === total) send('scan:progress', progress);
+      }
+    }
+
+    await Promise.all(Array.from({ length: Math.min(6, Math.max(1, total)) }, worker));
+
+    tracks = out.filter(Boolean);
+    problems = bad;
+    writeCache();
+
+    // احذف من الذاكرة المؤقتة الملفات التي لم تعد موجودة
+    const keep = new Set(files);
+    let pruned = false;
+    for (const k of Object.keys(cache)) {
+      if (!keep.has(k)) {
+        delete cache[k];
+        pruned = true;
+      }
+    }
+    if (pruned) writeCache();
+  } finally {
+    scanning = false;
+  }
+  send('library:updated', { tracks, problems });
+}
+
+function createWindow() {
+  mainWin = new BrowserWindow({
+    width: 1380,
+    height: 880,
+    minWidth: 1000,
+    minHeight: 640,
+    backgroundColor: '#0d0d0f',
+    title: 'DDMusic PC',
+    show: false,
+    autoHideMenuBar: true,
+    icon: path.join(__dirname, 'assets', 'icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false
+    }
+  });
+  Menu.setApplicationMenu(null);
+  mainWin.loadFile(path.join(__dirname, 'src', 'index.html'));
+  mainWin.once('ready-to-show', () => mainWin.show());
+  mainWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWin.on('closed', () => {
+    mainWin = null;
+  });
+}
+
+ipcMain.handle('app:init', async () => {
+  return { state, tracks, scanning, progress };
+});
+
+ipcMain.handle('folders:add', async () => {
+  const res = await dialog.showOpenDialog(mainWin, {
+    title: uiLang() === 'en' ? 'Select the music folder' : 'اختر مجلد الموسيقى',
+    properties: ['openDirectory', 'multiSelections']
+  });
+  if (res.canceled || !res.filePaths.length) return { ok: false, added: 0 };
+  let added = 0;
+  for (const p of res.filePaths) {
+    const norm = path.resolve(p);
+    if (!state.folders.some((f) => path.resolve(f).toLowerCase() === norm.toLowerCase())) {
+      state.folders.push(norm);
+      added++;
+    }
+  }
+  if (added) {
+    writeState();
+    scanAll();
+  }
+  return { ok: true, added };
+});
+
+ipcMain.handle('folders:remove', async (_e, folder) => {
+  state.folders = state.folders.filter((f) => path.resolve(f).toLowerCase() !== path.resolve(String(folder)).toLowerCase());
+  writeState();
+  scanAll();
+  return { ok: true };
+});
+
+ipcMain.handle('library:scan', async () => {
+  if (scanning) return { ok: true, scanning: true };
+  scanAll();
+  return { ok: true, scanning: false };
+});
+
+ipcMain.handle('state:save', async (_e, next) => {
+  if (next && typeof next === 'object') {
+    next.v = 1;
+    state = next;
+    queueSave();
+  }
+  return true;
+});
+
+ipcMain.handle('track:reveal', async (_e, file) => {
+  if (file) shell.showItemInFolder(String(file));
+  return true;
+});
+
+ipcMain.handle('track:trash', async (_e, file) => {
+  if (!file) return { ok: false };
+  try {
+    await shell.trashItem(String(file));
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
+  }
+  // احذف بياناته من الذاكرة المؤقتة وأعد الفحص
+  delete cache[String(file)];
+  await scanAll();
+  return { ok: true };
+});
+
+ipcMain.handle('library:clear', async () => {
+  state.folders = [];
+  state.playlists = [];
+  state.favorites = {};
+  state.plays = {};
+  state.added = {};
+  state.overrides = {};
+  state.last = null;
+  cache = {};
+  tracks = [];
+  problems = [];
+  progress = { done: 0, total: 0 };
+  writeState();
+  writeCache();
+  send('library:updated', { tracks: [], problems: [] });
+  return { ok: true };
+});
+
+ipcMain.handle('track:pickCover', async () => {
+  const en = uiLang() === 'en';
+  const res = await dialog.showOpenDialog(mainWin, {
+    title: en ? 'Choose the cover image' : 'اختر صورة الغلاف',
+    properties: ['openFile'],
+    filters: [{ name: en ? 'Images' : 'صور', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'] }]
+  });
+  if (res.canceled || !res.filePaths.length) return null;
+  try {
+    const file = res.filePaths[0];
+    const buf = await fsp.readFile(file);
+    if (buf.length > 1200000) return { error: 'big' };
+    const ext = path.extname(file).slice(1).toLowerCase();
+    const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'gif' ? 'image/gif' : ext === 'bmp' ? 'image/bmp' : 'image/jpeg';
+    return { dataUrl: 'data:' + mime + ';base64,' + buf.toString('base64') };
+  } catch (e) {
+    return null;
+  }
+});
+
+ipcMain.handle('file:read', async (_e, file) => {
+  try {
+    const buf = await fsp.readFile(String(file));
+    return buf.toString('base64');
+  } catch (e) {
+    return '';
+  }
+});
+
+ipcMain.handle('audio:save', async (_e, payload) => {
+  const data = payload && payload.data ? String(payload.data) : '';
+  const name = payload && payload.name ? String(payload.name) : 'edited.wav';
+  if (!data) return { ok: false };
+  try {
+    const res = await dialog.showSaveDialog(mainWin, {
+      title: uiLang() === 'en' ? 'Save edited audio' : 'حفظ الصوت المحرَّر',
+      defaultPath: name,
+      filters: [{ name: 'WAV', extensions: ['wav'] }]
+    });
+    if (res.canceled || !res.filePath) return { ok: false };
+    const buf = Buffer.from(data, 'base64');
+    await fsp.writeFile(res.filePath, buf);
+    return { ok: true, path: res.filePath };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
+  }
+});
+
+ipcMain.handle('app:info', async () => {
+  return {
+    version: app.getVersion(),
+    dataDir: app.getPath('userData'),
+    electron: process.versions.electron
+  };
+});
+
+function createMiniWindow() {
+  if (miniWin && !miniWin.isDestroyed()) {
+    miniWin.focus();
+    return;
+  }
+  miniWin = new BrowserWindow({
+    width: 380,
+    height: 96,
+    minWidth: 320,
+    minHeight: 80,
+    frame: false,
+    transparent: true,
+    alwaysOnTop: true,
+    resizable: false,
+    skipTaskbar: true,
+    backgroundColor: '#00000000',
+    title: 'DDMusic Mini',
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false
+    }
+  });
+  miniWin.loadFile(path.join(__dirname, 'src', 'mini.html'));
+  miniWin.once('ready-to-show', () => miniWin.show());
+  miniWin.on('closed', () => { miniWin = null; });
+}
+
+ipcMain.handle('mini:open', async () => {
+  createMiniWindow();
+  return { ok: true };
+});
+ipcMain.handle('mini:close', async () => {
+  if (miniWin && !miniWin.isDestroyed()) miniWin.close();
+  miniWin = null;
+  return { ok: true };
+});
+ipcMain.handle('mini:action', async (_e, action) => {
+  if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('mini:action', action);
+  return true;
+});
+ipcMain.handle('mini:state', async (_e, payload) => {
+  if (miniWin && !miniWin.isDestroyed()) miniWin.webContents.send('player:state', payload);
+  return true;
+});
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWin) {
+      if (mainWin.isMinimized()) mainWin.restore();
+      mainWin.focus();
+    }
+  });
+
+  app.whenReady().then(async () => {
+    loadState();
+    loadCache();
+
+    // أول تشغيل: أضف مجلد الموسيقى في النظام إن وجد
+    if (state._init) {
+      delete state._init;
+      const music = app.getPath('music');
+      try {
+        if (music && fs.existsSync(music)) state.folders.push(music);
+      } catch {}
+      writeState();
+    }
+
+    createWindow();
+    scanAll();
+  });
+
+  app.on('window-all-closed', () => {
+    writeState();
+    app.quit();
+  });
+}

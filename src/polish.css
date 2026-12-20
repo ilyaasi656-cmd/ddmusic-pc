@@ -1,0 +1,290 @@
+/* DDMusic PC — لمسات التصميم: الخط، الخلفية المتحركة بألوان الغلاف، والحركات الخفيفة */
+
+/* ===== الخط (Rubik — مثل تطبيق DDMusic PRO) ===== */
+@font-face {
+  font-family: 'Rubik';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('fonts/rubik-arabic.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'Rubik';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('fonts/rubik-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --amb1: 255 122 46;
+  --amb2: 232 54 54;
+  --amb3: 130 66 190;
+}
+
+html, body {
+  font-family: 'Rubik', 'Segoe UI', Tahoma, sans-serif;
+  background: #08080a;
+}
+body { -webkit-font-smoothing: antialiased; }
+
+/* ===== الخلفية المتحركة بألوان الغلاف ===== */
+#ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #08080a;
+}
+#ambient .amb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(110px);
+  opacity: 0.6;
+  transition: background 1.4s ease;
+  will-change: transform;
+}
+#ambient .amb.a {
+  width: 62vw; height: 62vw;
+  top: -24vw; right: -14vw;
+  background: radial-gradient(circle at 45% 45%, rgb(var(--amb1) / 0.95), rgb(var(--amb1) / 0) 68%);
+  animation: ambA 22s ease-in-out infinite alternate;
+}
+#ambient .amb.b {
+  width: 56vw; height: 56vw;
+  bottom: -26vw; left: -16vw;
+  background: radial-gradient(circle at 50% 50%, rgb(var(--amb2) / 0.9), rgb(var(--amb2) / 0) 68%);
+  animation: ambB 27s ease-in-out infinite alternate;
+}
+#ambient .amb.c {
+  width: 40vw; height: 40vw;
+  top: 26%; left: 30%;
+  background: radial-gradient(circle at 50% 50%, rgb(var(--amb3) / 0.78), rgb(var(--amb3) / 0) 68%);
+  animation: ambC 31s ease-in-out infinite alternate;
+}
+@keyframes ambA { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-7vw, 8vh, 0) scale(1.14); } }
+@keyframes ambB { from { transform: translate3d(0, 0, 0) scale(1.05); } to { transform: translate3d(8vw, -7vh, 0) scale(0.94); } }
+@keyframes ambC { from { transform: translate3d(0, 0, 0) scale(0.92); } to { transform: translate3d(6vw, 9vh, 0) scale(1.16); } }
+
+#app {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(180deg, rgb(10 10 12 / 0.42), rgb(8 8 10 / 0.78));
+}
+
+/* ===== الشريط العلوي والتبويبات ===== */
+.topbar { padding: 18px 38px 12px; }
+.tabs { padding: 6px 38px 16px; }
+.tab {
+  background: rgb(255 255 255 / 0.055);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  backdrop-filter: blur(16px);
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+.tab:hover { transform: translateY(-1px); background: rgb(255 255 255 / 0.1); }
+.tab.is-on { background: #fff; color: #111; border-color: #fff; box-shadow: 0 8px 24px rgb(255 255 255 / 0.16); }
+.icon-btn {
+  background: rgb(255 255 255 / 0.055);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  backdrop-filter: blur(16px);
+  transition: background 0.2s ease, transform 0.15s ease, color 0.2s ease;
+}
+.icon-btn:hover { transform: translateY(-1px); }
+.brand .logo { letter-spacing: 0.2px; }
+
+.view { padding: 8px 38px 136px; }
+.view.anim { animation: viewIn 0.32s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ===== البطاقات والصفوف ===== */
+.sq-card, .circ-card, .album-card, .pl-card, .prow, .arow, .pl-row, .pl-card .pl-deco {
+  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1), background 0.2s ease, box-shadow 0.25s ease;
+}
+.sq-card:hover, .circ-card:hover, .album-card:hover { transform: translateY(-4px); }
+.prow:hover, .arow:hover, .pl-row:hover { transform: translateY(-2px); }
+.sq-art, .al-art, .coll-art {
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.4);
+  transition: box-shadow 0.3s ease;
+}
+.sq-art .art, .al-art .art, .coll-art .art, .tart .art, .ov-cover .art {
+  transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1), border-radius 0.2s ease;
+}
+.sq-card:hover .sq-art .art, .album-card:hover .al-art .art, .coll-hero:hover .coll-art .art { transform: scale(1.06); }
+.sq-card:hover .sq-art { box-shadow: 0 18px 38px rgb(var(--amb2) / 0.32); }
+.circ-card { background: rgb(255 255 255 / 0.03); border: 1px solid rgb(255 255 255 / 0.05); }
+.circ-card:hover { background: rgb(255 255 255 / 0.065); }
+.circ-card:hover .circ-art { box-shadow: 0 0 0 2px rgb(var(--amb1) / 0.55), 0 12px 28px rgb(var(--amb1) / 0.25); }
+.circ-art { animation: none; transition: box-shadow 0.3s ease; }
+.album-card .al-art { box-shadow: 0 12px 26px rgb(0 0 0 / 0.38); }
+.album-card:hover .al-art { box-shadow: 0 18px 38px rgb(var(--amb2) / 0.3); }
+.trow { transition: background 0.16s ease, transform 0.16s ease; }
+.trow:hover { transform: translateX(-2px); }
+html[dir="ltr"] .trow:hover { transform: translateX(2px); }
+.trow.is-on {
+  background: linear-gradient(90deg, rgb(var(--amb2) / 0.16), rgb(var(--amb1) / 0.06));
+  box-shadow: inset 0 0 0 1px rgb(var(--amb1) / 0.18);
+}
+.trow.is-on .tmain b { color: #ffb07a; }
+.tplay, .prow-play { transition: background 0.18s ease, transform 0.15s ease; }
+.trow:hover .tplay, .trow.is-on .tplay, .prow:hover .prow-play { transform: scale(1.05); }
+.btn { transition: background 0.18s ease, transform 0.12s ease, filter 0.18s ease, box-shadow 0.2s ease; }
+.btn.primary { box-shadow: 0 8px 22px rgb(255 65 54 / 0.3); }
+.btn.primary:hover { transform: translateY(-1px); }
+.btn:active, .act-btn:active, .tab:active { transform: scale(0.97); }
+.act-btn { background: rgb(255 255 255 / 0.045); border: 1px solid rgb(255 255 255 / 0.06); backdrop-filter: blur(12px); transition: background 0.18s ease, transform 0.12s ease, border-color 0.18s ease; }
+.act-btn:hover { transform: translateY(-2px); border-color: rgb(var(--amb1) / 0.35); background: rgb(255 255 255 / 0.08); }
+.sec-head h2, .page-head h1 { letter-spacing: 0; }
+.pl-card:hover { box-shadow: 0 18px 36px rgb(0 0 0 / 0.42); }
+.search { background: rgb(255 255 255 / 0.045); border: 1px solid rgb(255 255 255 / 0.07); }
+.search:focus-within { border-color: rgb(var(--amb1) / 0.5); box-shadow: 0 0 0 3px rgb(var(--amb1) / 0.12); }
+select { background: rgb(255 255 255 / 0.05); border: 1px solid rgb(255 255 255 / 0.07); }
+select option { background: #1b1b20; color: #f3f3f5; }
+
+/* ===== المشغل السفلي ===== */
+.player {
+  background: linear-gradient(180deg, rgb(var(--amb1) / 0.22), rgb(var(--amb2) / 0.1)), rgb(20 20 24 / 0.82);
+  backdrop-filter: blur(26px) saturate(1.35);
+  border: 1px solid rgb(255 255 255 / 0.09);
+  box-shadow: 0 18px 44px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  animation: playerUp 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transition: background 1s ease;
+}
+@keyframes playerUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+.pl-art { border-radius: 14px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.45); }
+.pbtn.main {
+  background: linear-gradient(135deg, #ff8a2a, #ff2d2d);
+  border: 0;
+  box-shadow: none;
+}
+.pbtn.main:hover { filter: brightness(1.1); background: linear-gradient(135deg, #ff8a2a, #ff2d2d); }
+.bar i { background: linear-gradient(90deg, #ff8a2a, #ff3b30); }
+.bar:hover i::after { box-shadow: 0 0 0 3px rgb(255 138 42 / 0.35); }
+#volRange { accent-color: #ff8a2a; }
+
+/* ===== المشغل الكامل ===== */
+.overlay:not([hidden]) { animation: ovIn 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes ovIn {
+  from { opacity: 0; transform: scale(1.015); }
+  to { opacity: 1; transform: none; }
+}
+.overlay::after {
+  background:
+    radial-gradient(900px 520px at 50% 0%, rgb(var(--amb1) / 0.22), transparent 70%),
+    linear-gradient(180deg, rgb(var(--amb2) / 0.12), rgb(8 8 10 / 0.62));
+  transition: background 1s ease;
+}
+.ov-cover {
+  box-shadow: 0 22px 56px rgb(0 0 0 / 0.6), 0 0 70px rgb(var(--amb2) / 0.32);
+  transition: box-shadow 0.8s ease;
+}
+.ring-fg { stroke: rgb(var(--amb1)); filter: drop-shadow(0 0 5px rgb(var(--amb1) / 0.85)); transition: stroke 0.8s ease, stroke-dashoffset 0.12s linear; }
+.ring-svg { transition: transform 0.3s ease; }
+.overlay .ov-controls .pbtn.main {
+  background: linear-gradient(135deg, #ff8a2a, #ff2d2d);
+  box-shadow: none;
+}
+.overlay .ov-controls .pbtn.main:hover { background: linear-gradient(135deg, #ff8a2a, #ff2d2d); filter: brightness(1.1); }
+.overlay.theme-auto .ov-bg { animation: bgDrift 28s ease-in-out infinite alternate; }
+@keyframes bgDrift {
+  from { transform: scale(1) rotate(0deg); }
+  to { transform: scale(1.12) rotate(2deg); }
+}
+.ov-ring-wrap { animation: coverIn 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes coverIn {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+.overlay.is-playing .ov-cover { animation: coverBeat 3.2s ease-in-out infinite; }
+@keyframes coverBeat {
+  0%, 100% { box-shadow: 0 22px 56px rgb(0 0 0 / 0.6), 0 0 60px rgb(var(--amb2) / 0.3); }
+  50% { box-shadow: 0 22px 56px rgb(0 0 0 / 0.6), 0 0 90px rgb(var(--amb1) / 0.5); }
+}
+.ov-draghandle { width: 52px; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.35); margin: 10px auto 0; cursor: grab; }
+.ov-draghandle:active { cursor: grabbing; }
+.ov-seekbar { position: relative; width: 80%; height: 6px; margin: 10px auto 0; border-radius: 6px; background: rgba(255,255,255,0.18); cursor: pointer; overflow: hidden; }
+.ov-seekbar i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 6px; background: linear-gradient(90deg, #1a1a1a, #7a7a7a); transition: width 0.1s linear; }
+.ov-viz { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 130px; margin: 0; display: block; z-index: 0; pointer-events: none; }
+.ov-tapzone { position: absolute; top: 0; bottom: 0; width: 34%; z-index: 1; pointer-events: none; }
+.ov-tapzone.left { left: 0; }
+.ov-tapzone.right { right: 0; }
+.ov-tapzone:hover { background: rgba(255,255,255,0.03); }
+.overlay.ov-switching .ov-cover { animation: ovSwitch 0.42s ease; }
+@keyframes ovSwitch { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(0.92); opacity: 0.6; } 100% { transform: scale(1); opacity: 1; } }
+.overlay.is-playing .ov-cover { animation: coverBeat 3.2s ease-in-out infinite, coverFloat 6s ease-in-out infinite; }
+@keyframes coverFloat { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-6px) rotate(1.5deg); } }
+.ov-tools button, .ov-bottom button { transition: background 0.16s ease, transform 0.12s ease, color 0.16s ease; }
+.ov-tools button:hover, .ov-bottom button:hover { transform: translateY(-2px); }
+.ov-tools button.is-on, .ov-bottom button.is-fav { color: #ffb07a; }
+
+/* ===== الأوراق والإعدادات ===== */
+.sheet {
+  background: linear-gradient(180deg, #1f1f25, #151518);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-bottom: 0;
+}
+.sheet-back:not([hidden]) { animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.mitem, .sh-row, .set-row { text-align: start; }
+.mitem { transition: background 0.14s ease; }
+.mitem:hover { background: rgb(255 255 255 / 0.09); }
+.sh-tile, .sleep-quick button, .eq-presets button { transition: background 0.16s ease, transform 0.12s ease, color 0.16s ease; }
+.sh-tile:hover, .sleep-quick button:hover { transform: translateY(-2px); }
+.sh-tile .ic { transition: background 0.16s ease, color 0.16s ease; }
+.sh-tile:hover .ic { background: rgb(var(--amb1) / 0.22); color: #ffb07a; }
+.set-row { transition: background 0.16s ease; }
+.set-row:hover { background: rgb(255 255 255 / 0.055); }
+.set-row .sic { transition: transform 0.16s ease; }
+.set-row:hover .sic { transform: scale(1.08); }
+.lang-row .rcheck { width: 24px; height: 24px; display: grid; place-items: center; }
+.lang-row .flag {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgb(255 255 255 / 0.08);
+  font-size: 11px; font-weight: 800; letter-spacing: 0.3px;
+}
+.lang-row.is-on .flag { background: linear-gradient(135deg, #ff8a2a, #ff2d2d); color: #fff; }
+.eq-screen:not([hidden]) { animation: fadeIn 0.22s ease; }
+.modal-back { animation: fadeIn 0.18s ease; }
+.modal { animation: modalIn 0.24s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.empty-ic { animation: emptyFloat 4.5s ease-in-out infinite; }
+@keyframes emptyFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.coll-art { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+.coll-hero:hover .coll-art { transform: rotate(0deg) translateY(-4px); }
+
+/* ===== اتجاه اللغة الإنجليزية ===== */
+html[dir="ltr"] .back-btn svg,
+html[dir="ltr"] .sec-more svg,
+html[dir="ltr"] .eq-back svg { transform: scaleX(-1); }
+html[dir="ltr"] .pl-info, html[dir="ltr"] .pl-text { text-align: left; }
+
+/* ===== زر الإغلاق ===== */
+.ov-close {
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.ov-close:hover { transform: scale(1.08); background: rgba(255, 255, 255, 0.2); }
+.ov-close:active { transform: scale(0.94); }
+
+/* ===== تقليل الحركة ===== */
+@media (prefers-reduced-motion: reduce) {
+  #ambient .amb, .overlay.theme-auto .ov-bg, .overlay.is-playing .ov-cover, .empty-ic,
+  .player, .view.anim, .overlay:not([hidden]), .sheet, .modal, .modal-back, .eq-screen:not([hidden]) {
+    animation: none !important;
+  }
+  * { transition-duration: 0.05s !important; }
+}

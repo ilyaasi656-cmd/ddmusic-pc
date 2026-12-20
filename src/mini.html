@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file:; media-src 'self' file:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'" />
+  <title>DDMusic Mini</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; overflow: hidden;
+      background: transparent;
+      font-family: "Segoe UI", Tahoma, "Noto Kufi Arabic", Arial, sans-serif;
+      color: #f3f3f5;
+      user-select: none;
+    }
+    .bar {
+      height: 100%;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(40,44,48,0.92), rgba(24,27,30,0.95));
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+      -webkit-app-region: drag;
+    }
+    .art {
+      width: 52px; height: 52px; flex: none;
+      border-radius: 12px; overflow: hidden; background: #2a2a30;
+    }
+    .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .art.ph { display: grid; place-items: center; color: #9a9aa4; }
+    .info { flex: 1; min-width: 0; }
+    .t { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .s { font-size: 12px; color: #b9b9c2; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ctrls { display: flex; align-items: center; gap: 6px; -webkit-app-region: no-drag; }
+    .btn {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: rgba(255,255,255,0.08); color: #fff;
+      border: 0; cursor: pointer;
+    }
+    .btn.main { width: 40px; height: 40px; background: rgba(255,65,54,0.9); }
+    .btn svg { width: 18px; height: 18px; fill: currentColor; }
+    .btn.main svg { width: 20px; height: 20px; }
+    .close {
+      position: absolute; top: 6px; left: 6px;
+      width: 20px; height: 20px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: rgba(255,255,255,0.08); color: #c9c9d1;
+      border: 0; cursor: pointer;
+      -webkit-app-region: no-drag;
+      font-size: 12px;
+    }
+    .close:hover { background: rgba(255,255,255,0.18); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <button class="close" id="closeBtn" title="إغلاق">×</button>
+    <div class="art" id="art"></div>
+    <div class="info">
+      <div class="t" id="title">DDMusic Mini</div>
+      <div class="s" id="sub">—</div>
+    </div>
+    <div class="ctrls">
+      <button class="btn" id="prevBtn" title="السابق">
+        <svg viewBox="0 0 24 24"><path d="M18 5l-8.5 7L18 19zM5.5 5H8v14H5.5z"/></svg>
+      </button>
+      <button class="btn main" id="playBtn" title="تشغيل">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="btn" id="nextBtn" title="التالي">
+        <svg viewBox="0 0 24 24"><path d="M6 5l8.5 7L6 19zM16 5h2.5v14H16z"/></svg>
+      </button>
+    </div>
+  </div>
+  <script src="mini.js"></script>
+</body>
+</html>
