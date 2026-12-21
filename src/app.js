@@ -460,6 +460,10 @@
     } catch (e) {}
     updateMediaSession(t);
     setAmbient(t.cover);
+    const _err = () => { const c = audio.error ? audio.error.code : '?'; toast('audio err ' + c); };
+    const _can = () => { toast('canplay dur=' + (audio.duration||0).toFixed(1)); };
+    audio.addEventListener('error', _err, { once: true });
+    audio.addEventListener('canplay', _can, { once: true });
     if (autoplay) {
       audio.play().then(() => markPlayed(t)).catch((e) => {
         const msg = (audio.error && audio.error.message) ? audio.error.message : (e && e.message ? e.message : '');
