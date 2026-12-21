@@ -1961,10 +1961,6 @@
           <button class="pbtn main" data-act="ov-play" id="lyricsPlayBtn">${S.playing ? ICON.pause : ICON.play}</button>
           <button class="pbtn small" data-act="ov-next">${ICON.next}</button>
         </div>`;
-      const playBtn = $('#lyricsPlayBtn');
-      if (playBtn) playBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toast('paused=' + audio.paused); togglePlay(); });
-      earlyControls.querySelectorAll('[data-act="ov-prev"]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); prevTrack(); }));
-      earlyControls.querySelectorAll('[data-act="ov-next"]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); nextTrack(); }));
       const sb = $('#lyricsSeek');
       if (sb) {
         let dragging = false;
@@ -3236,7 +3232,6 @@
   async function init() {
     wirePlayer();
     try { startFootViz(); } catch (e) {}
-    document.addEventListener('click', (e) => { if (e.target && e.target.id === 'lyricsPlayBtn') toast('GLOBAL btn click'); }, true);
     document.addEventListener('click', onClick);
     document.addEventListener('mousedown', (e) => {
       const el = e.target.closest('[data-act="ov-seek"]');
