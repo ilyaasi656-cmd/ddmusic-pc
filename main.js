@@ -389,7 +389,8 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: false,
+      backgroundThrottling: false
     }
   });
   Menu.setApplicationMenu(null);
@@ -567,7 +568,8 @@ function createMiniWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: false,
+      backgroundThrottling: false
     }
   });
   miniWin.loadFile(path.join(__dirname, 'src', 'mini.html'));
@@ -597,13 +599,15 @@ function showMainWindow() {
   if (!mainWin || mainWin.isDestroyed()) createWindow();
   if (mainWin.isMinimized()) mainWin.restore();
   mainWin.show();
+  mainWin.moveTop();
   mainWin.focus();
 }
 
 function createTray() {
   if (tray) return;
   try {
-    const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'icon.ico'));
+    const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'icon-64.png'));
+    if (icon.isEmpty()) throw new Error('empty');
     tray = new Tray(icon);
   } catch (e) {
     try { tray = new Tray(path.join(__dirname, 'assets', 'icon.ico')); } catch (e2) { tray = null; return; }
@@ -658,6 +662,11 @@ if (!gotLock) {
   app.on('before-quit', () => {
     isQuitting = true;
     try { writeState(); } catch (e) {}
+  });
+
+  app.on('activate', () => {
+    if (!mainWin || mainWin.isDestroyed()) createWindow();
+    else showMainWindow();
   });
 
   app.on('window-all-closed', () => {
