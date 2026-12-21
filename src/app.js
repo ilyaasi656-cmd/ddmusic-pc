@@ -1919,7 +1919,7 @@
     let idx = -1;
     for (let i = 0; i < S.lyricsLines.length; i++) {
       const l = S.lyricsLines[i];
-      if (l.time !== null && l.time <= t + 0.2) idx = i;
+      if (l.time !== null && l.time <= t + 0.5) idx = i;
     }
     body.querySelectorAll('.lrc-line').forEach((el) => el.classList.remove('active'));
     if (idx >= 0) {
