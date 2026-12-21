@@ -668,16 +668,16 @@ function createMiniWindow() {
 }
 
 let miniDrag = null;
-ipcMain.handle('mini:dragStart', (_e, x, y) => {
+ipcMain.on('mini:dragStart', (_e, x, y) => {
   if (!miniWin || miniWin.isDestroyed()) return;
   const [wx, wy] = miniWin.getPosition();
   miniDrag = { x, y, wx, wy };
 });
-ipcMain.handle('mini:dragMove', (_e, x, y) => {
+ipcMain.on('mini:dragMove', (_e, x, y) => {
   if (!miniWin || miniWin.isDestroyed() || !miniDrag) return;
   miniWin.setPosition(miniDrag.wx + (x - miniDrag.x), miniDrag.wy + (y - miniDrag.y));
 });
-ipcMain.handle('mini:dragEnd', () => { miniDrag = null; });
+ipcMain.on('mini:dragEnd', () => { miniDrag = null; });
 
 ipcMain.handle('mini:open', async () => {
   createMiniWindow();
