@@ -7,6 +7,9 @@ const fsp = require('node:fs/promises');
 const crypto = require('node:crypto');
 const { pathToFileURL } = require('node:url');
 
+// لا تحفظ أغاني الإنترنت في كاش الجهاز إلا عند الضغط على زر التنزيل.
+app.commandLine.appendSwitch('disable-http-cache');
+
 const AUDIO_EXT = new Set([
   '.mp3', '.m4a', '.aac', '.flac', '.wav', '.ogg', '.oga', '.opus',
   '.wma', '.aiff', '.aif', '.ape', '.wv', '.m4b', '.mp4'
@@ -651,6 +654,38 @@ ipcMain.handle('state:save', async (_e, next) => {
 ipcMain.handle('track:reveal', async (_e, file) => {
   if (file) shell.showItemInFolder(String(file));
   return true;
+});
+
+ipcMain.handle('track:download', async (_e, payload) => {
+  try {
+    const url = String((payload && payload.url) || '');
+    if (!/^https?:/i.test(url)) return { ok: false, error: 'bad url' };
+    const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(60000) });
+    if (!r.ok) return { ok: false, error: 'http ' + r.status };
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (!buf.length) return { ok: false, error: 'empty' };
+    const safe = (s) => String(s || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) || 'track';
+    const title = safe(payload.title);
+    const artist = safe(payload.artist);
+    const dir = path.join(app.getPath('music'), 'Ben music');
+    await fsp.mkdir(dir, { recursive: true });
+    let file = path.join(dir, artist ? artist + ' - ' + title + '.mp3' : title + '.mp3');
+    let n = 1;
+    while (fs.existsSync(file)) {
+      file = path.join(dir, (artist ? artist + ' - ' + title : title) + ' (' + n + ').mp3');
+      n++;
+    }
+    await fsp.writeFile(file, buf);
+    const norm = path.resolve(dir);
+    if (!state.folders.some((f) => path.resolve(f).toLowerCase() === norm.toLowerCase())) {
+      state.folders.push(norm);
+      writeState();
+    }
+    await scanAll();
+    return { ok: true, path: file };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
+  }
 });
 
 ipcMain.handle('track:trash', async (_e, file) => {

@@ -87,6 +87,7 @@
   const P = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const ICON = {
     play: P('M8 5v14l11-7z'),
+    download: P('M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z'),
     pause: P('M6 5h4v14H6zM14 5h4v14h-4z'),
     next: P('M6 5l8.5 7L6 19zM16 5h2.5v14H16z'),
     prev: P('M18 5l-8.5 7L18 19zM5.5 5H8v14H5.5z'),
@@ -1179,6 +1180,7 @@
       html += au.map((o) => { addOnlineTrack(o); return `<div class="trow online-row" data-act="play-online" data-id="${esc(o.id)}" style="cursor:pointer">
         <span class="tart" data-act="play-online" data-id="${esc(o.id)}">${o.cover ? `<img class="art" src="${esc(o.cover)}" alt="" />` : `<span class="art ph">${ICON.note}</span>`}</span>
         <span class="tmain"><b>${esc(o.title)}</b><small>${esc(o.artist || '')} · ${L('كاملة')}</small></span>
+        <button class="tplay" data-act="download-online" data-id="${esc(o.id)}" title="${L('تنزيل')}">${ICON.download}</button>
         <button class="tplay" data-act="play-online" data-id="${esc(o.id)}" title="${L('تشغيل')}">${ICON.play}</button>
       </div>`; }).join('');
     }
@@ -1712,6 +1714,17 @@
     if (act === 'play-online') {
       const id = el.dataset.id;
       if (id && byId.has(id)) load(id, true);
+      return;
+    }
+    if (act === 'download-online') {
+      const id = el.dataset.id;
+      const t = id ? byId.get(id) : null;
+      if (!t || !api.downloadTrack) return;
+      toast(L('جاري التنزيل…'));
+      api.downloadTrack({ url: t.url, title: t.title, artist: t.artist }).then((r) => {
+        if (r && r.ok) toast(L('تم التنزيل إلى مجلد الموسيقى'));
+        else toast(L('فشل التنزيل'));
+      }).catch(() => toast(L('فشل التنزيل')));
       return;
     }
     if (act === 'ov-eq') return openEq();
