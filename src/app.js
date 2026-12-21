@@ -283,6 +283,8 @@
     const s = ST.settings || (ST.settings = {});
     if (typeof s.volume !== 'number') s.volume = 0.8;
     if (typeof s.speed !== 'number' || !(s.speed >= 0.25 && s.speed <= 3)) s.speed = 1;
+    if (typeof s.lyricsOffset !== 'number' || !isFinite(s.lyricsOffset)) s.lyricsOffset = 0;
+    if (!ST.lyricsOffsets || typeof ST.lyricsOffsets !== 'object') ST.lyricsOffsets = {};
     if (!s.theme) s.theme = 'auto';
     if (typeof s.shuffle !== 'boolean') s.shuffle = false;
     if (!s.repeat) s.repeat = 'off';
@@ -514,7 +516,17 @@
     else audio.pause();
   }
 
+  function ensureQueue() {
+    if (S.queue && S.queue.length > 1) return;
+    if (!S.current) return;
+    const all = T.map((x) => x.id);
+    if (!all.length) return;
+    const qi = all.indexOf(S.current);
+    S.queue = all;
+    S.qIndex = qi >= 0 ? qi : 0;
+  }
   function nextTrack() {
+    ensureQueue();
     if (!S.queue.length) return;
     if (S.qIndex < S.queue.length - 1) {
       S.qIndex++;
@@ -531,6 +543,7 @@
   }
 
   function prevTrack() {
+    ensureQueue();
     if (!S.queue.length) {
       togglePlay();
       return;
@@ -958,7 +971,9 @@
         artist: t ? (t.artist || '') : '',
         album: t ? (t.album || '') : '',
         cover: t ? (t.cover || '') : '',
-        playing: !!S.playing
+        playing: !!S.playing,
+        shuffle: !!ST.settings.shuffle,
+        repeat: ST.settings.repeat || 'off'
       });
     } catch (e) {}
   }
@@ -1714,6 +1729,42 @@
       return playFrom(list, Math.floor(Math.random() * list.length));
     }
     if (act === 'scan') return doScan();
+    if (act === 'lyrics-offset-up') {
+      const s = ST.settings;
+      s.lyricsOffset = Math.min(90, Math.round((s.lyricsOffset || 0) + 1));
+      save();
+      const v = $('#lyricsOffsetVal'); if (v) v.textContent = s.lyricsOffset.toFixed(1);
+      return;
+    }
+    if (act === 'lyrics-track-offset-up') {
+      if (!S.current) return;
+      if (!ST.lyricsOffsets) ST.lyricsOffsets = {};
+      const cur = (typeof ST.lyricsOffsets[S.current] === 'number') ? ST.lyricsOffsets[S.current] : (ST.settings.lyricsOffset || 0);
+      const nv = Math.min(90, Math.round(cur + 1));
+      ST.lyricsOffsets[S.current] = nv;
+      save();
+      const v = $('#lyricsTrackOffsetVal'); if (v) v.textContent = nv.toFixed(1);
+      try { syncLyrics(); } catch (e) {}
+      return;
+    }
+    if (act === 'lyrics-track-offset-down') {
+      if (!S.current) return;
+      if (!ST.lyricsOffsets) ST.lyricsOffsets = {};
+      const cur = (typeof ST.lyricsOffsets[S.current] === 'number') ? ST.lyricsOffsets[S.current] : (ST.settings.lyricsOffset || 0);
+      const nv = Math.max(-90, Math.round(cur - 1));
+      ST.lyricsOffsets[S.current] = nv;
+      save();
+      const v = $('#lyricsTrackOffsetVal'); if (v) v.textContent = nv.toFixed(1);
+      try { syncLyrics(); } catch (e) {}
+      return;
+    }
+    if (act === 'lyrics-offset-down') {
+      const s = ST.settings;
+      s.lyricsOffset = Math.max(-90, Math.round((s.lyricsOffset || 0) - 1));
+      save();
+      const v = $('#lyricsOffsetVal'); if (v) v.textContent = s.lyricsOffset.toFixed(1);
+      return;
+    }
     if (act === 'problems') return showProblems();
     if (act === 'add-folder') return doAddFolder();
     if (act === 'new-playlist') return doNewPlaylist();
@@ -1967,6 +2018,63 @@
     });
   }
 
+  async function detectFirstOnset(url) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const buf = await res.arrayBuffer();
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      const ctx = new Ctx();
+      const audioBuf = await ctx.decodeAudioData(buf);
+      const data = audioBuf.getChannelData(0);
+      const sr = audioBuf.sampleRate;
+      const win = Math.floor(sr * 0.05);
+      let maxRms = 0;
+      for (let i = 0; i + win < data.length; i += win) {
+        let sum = 0;
+        for (let j = 0; j < win; j++) { const v = data[i+j]; sum += v*v; }
+        const rms = Math.sqrt(sum / win);
+        if (rms > maxRms) maxRms = rms;
+      }
+      const thr = Math.max(0.01, maxRms * 0.15);
+      for (let i = 0; i + win < data.length; i += win) {
+        let sum = 0;
+        for (let j = 0; j < win; j++) { const v = data[i+j]; sum += v*v; }
+        const rms = Math.sqrt(sum / win);
+        if (rms > thr) {
+          try { ctx.close(); } catch (e) {}
+          return i / sr;
+        }
+      }
+      try { ctx.close(); } catch (e) {}
+      return null;
+    } catch (e) { return null; }
+  }
+  async function autoAlignLyrics(t, parsed) {
+    try {
+      if (!t || !parsed || !parsed.synced) return;
+      const lines = parsed.lines.filter((l) => l.time !== null);
+      if (!lines.length) return;
+      const firstLyric = lines[0].time;
+      const onset = await detectFirstOnset(t.url);
+      if (onset == null) {
+        if (!ST.lyricsOffsets) ST.lyricsOffsets = {};
+        ST.lyricsOffsets[t.id] = 0;
+        save();
+        return;
+      }
+      let offset = onset - firstLyric;
+      if (!isFinite(offset)) return;
+      offset = Math.max(-90, Math.min(90, Math.round(offset)));
+      if (!ST.lyricsOffsets) ST.lyricsOffsets = {};
+      ST.lyricsOffsets[t.id] = offset;
+      save();
+      try { syncLyrics(); } catch (e) {}
+      toast(LF('تم محاذاة الكلمات تلقائياً: {v} ث', { v: offset }));
+    } catch (e) {}
+  }
+
   async function openLyrics() {
     const back = $('#lyricsBack');
     if (!back) return;
@@ -1977,7 +2085,7 @@
       let drag = null;
       back.addEventListener('mousedown', (e) => {
         if (back.hidden) return;
-        if (e.target.closest('button, input, .lyrics-body, .bar, .lyrics-controls')) return;
+        if (e.target.closest('button, input, .lyrics-body, .bar, .lyrics-controls, #lyricsOffsetFloat')) return;
         drag = { startY: e.clientY, dragging: true };
       });
       window.addEventListener('mousemove', (e) => {
@@ -2011,7 +2119,8 @@
           <button class="pbtn small" data-act="ov-prev">${ICON.prev}</button>
           <button class="pbtn main" data-act="ov-play" id="lyricsPlayBtn">${S.playing ? ICON.pause : ICON.play}</button>
           <button class="pbtn small" data-act="ov-next">${ICON.next}</button>
-        </div>`;
+        </div>
+`;
       const sb = $('#lyricsSeek');
       if (sb) {
         let dragging = false;
@@ -2032,14 +2141,29 @@
     const art = $('#lyricsArt'); if (art) art.src = t && t.cover ? t.cover : '';
     const titleEl = $('#lyricsTitle'); if (titleEl) titleEl.textContent = t ? t.title : 'كلمات الأغنية';
     const artistEl = $('#lyricsArtist'); if (artistEl) artistEl.textContent = t ? (t.artist || '') : '';
+    // floating per-track lyrics offset control (bottom-right, semi-transparent, themed)
+    let floatCtrl = $('#lyricsOffsetFloat');
+    if (!floatCtrl) {
+      floatCtrl = document.createElement('div');
+      floatCtrl.id = 'lyricsOffsetFloat';
+      floatCtrl.style.cssText = 'position:absolute;bottom:12px;right:12px;z-index:5;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;backdrop-filter:blur(8px);font-size:12px;';
+      back.appendChild(floatCtrl);
+    }
+    floatCtrl.style.background = (color || 'rgba(0,0,0,0.4)').replace('rgb', 'rgba').replace(')', ',0.35)');
+    if (!/^rgba\(/.test(floatCtrl.style.background)) floatCtrl.style.background = 'rgba(0,0,0,0.35)';
+    floatCtrl.innerHTML = `
+      <button class="pbtn small" data-act="lyrics-track-offset-down" style="width:28px;height:28px" title="تأخير الكلمات">−</button>
+      <span id="lyricsTrackOffsetVal" class="sval" style="min-width:32px;text-align:center">${(ST.lyricsOffsets && t && typeof ST.lyricsOffsets[t.id] === 'number' ? ST.lyricsOffsets[t.id] : (ST.settings.lyricsOffset || 0)).toFixed(1)}</span>
+      <button class="pbtn small" data-act="lyrics-track-offset-up" style="width:28px;height:28px" title="تقديم الكلمات">+</button>
+    `;
     let text = '';
     if (t && t.lyrics) text = t.lyrics;
     if (!text && t) {
       try {
         const r = await api.lyricsFetch({ artist: t.artist, title: t.title, album: t.album, duration: t.duration });
         if (r) {
-          if (r.synced) text = r.synced;
-          else if (r.plain) text = r.plain;
+          if (r.synced) { text = r.synced; t.lyrics = text; save(); }
+          else if (r.plain) { text = r.plain; t.lyrics = text; save(); }
         }
       } catch (e) {}
     }
@@ -2074,13 +2198,19 @@
     }
     S.lyricsActiveIdx = -1;
     syncLyrics();
+    // Auto-align lyrics to audio onset once per track (no manual fixing needed)
+    try {
+      if (parsed.synced && t && !(ST.lyricsOffsets && typeof ST.lyricsOffsets[t.id] === 'number')) {
+        autoAlignLyrics(t, parsed);
+      }
+    } catch (e) {}
     // drag-to-close from top
     if (back && !back._lyricsDragBound) {
       back._lyricsDragBound = true;
       let drag = null;
       back.addEventListener('mousedown', (e) => {
         if (back.hidden) return;
-        if (e.target.closest('button, input, .lyrics-body, .bar, .lyrics-controls')) return;
+        if (e.target.closest('button, input, .lyrics-body, .bar, .lyrics-controls, #lyricsOffsetFloat')) return;
         if (e.clientY > 140) return;
         toast('drag start');
         drag = { startY: e.clientY, dragging: true };
@@ -2136,7 +2266,9 @@
     let idx = -1;
     for (let i = 0; i < S.lyricsLines.length; i++) {
       const l = S.lyricsLines[i];
-      if (l.time !== null && l.time <= t + 0.06) idx = i;
+      let off = (ST.settings && typeof ST.settings.lyricsOffset === 'number') ? ST.settings.lyricsOffset : 0;
+      if (ST.lyricsOffsets && S.current && typeof ST.lyricsOffsets[S.current] === 'number') off = ST.lyricsOffsets[S.current];
+      if (l.time !== null && l.time <= t + 0.06 + off) idx = i;
     }
     if (idx === S.lyricsActiveIdx) {
       // still update highlight quickly but no scroll spam
@@ -2209,13 +2341,19 @@
       if (inp) inp.focus();
     });
     $('#nowBtn').addEventListener('click', openOverlay);
-    $('#miniBtn').addEventListener('click', () => { try { api.openMini(); } catch (e) {} });
+    $('#miniBtn').addEventListener('click', () => {
+      try { api.openMini(); } catch (e) {}
+      setTimeout(() => { try { paintPlayer(); } catch (e) {} }, 400);
+    });
 
     if (api.onMiniAction) {
       api.onMiniAction((action) => {
         if (action === 'togglePlay') togglePlay();
         else if (action === 'nextTrack') nextTrack();
         else if (action === 'prevTrack') prevTrack();
+        else if (action === 'toggleShuffle') toggleShuffle();
+        else if (action === 'toggleRepeat') toggleRepeat();
+        else if (action === 'requestState') paintPlayer();
       });
     }
     $('#settingsBtn').addEventListener('click', () => openSettings());
@@ -2292,6 +2430,38 @@
       } else if (e.code === 'Escape') {
         closeMenu();
         if (overlayOpen) closeOverlay();
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        if (audio && isFinite(audio.duration)) {
+          audio.currentTime = Math.min(audio.duration, (audio.currentTime || 0) + 5);
+          try { syncLyrics(); } catch (e) {}
+          paintProgress();
+        }
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        if (audio) {
+          audio.currentTime = Math.max(0, (audio.currentTime || 0) - 5);
+          try { syncLyrics(); } catch (e) {}
+          paintProgress();
+        }
+      } else if (e.code === 'ArrowUp') {
+        e.preventDefault();
+        const s = ST.settings;
+        s.volume = Math.min(1, Math.round(((s.volume || 0) + 0.05) * 100) / 100);
+        audio.volume = s.volume; audio.muted = false;
+        save();
+        const vr = $('#volRange'); if (vr) vr.value = s.volume;
+        const sv = $('#shVol'); if (sv) sv.value = s.volume;
+        try { paintPlayer(); } catch (e) {}
+      } else if (e.code === 'ArrowDown') {
+        e.preventDefault();
+        const s = ST.settings;
+        s.volume = Math.max(0, Math.round(((s.volume || 0) - 0.05) * 100) / 100);
+        audio.volume = s.volume; audio.muted = false;
+        save();
+        const vr = $('#volRange'); if (vr) vr.value = s.volume;
+        const sv = $('#shVol'); if (sv) sv.value = s.volume;
+        try { paintPlayer(); } catch (e) {}
       }
     });
 
@@ -3244,6 +3414,16 @@
         ${row('open-eq', ICON.tune, L('ضبط الصوت'), L('المعادل، تعزيز الجهير، والصدى'), `<span class="sval${s.eq.on ? ' on' : ''}">${s.eq.on ? L('مفعّل') : L('متوقف')}</span>`)}
         ${row('open-sheet', ICON.speed, L('سرعة التشغيل'), L('سرعة تشغيل الأغاني'), `<span class="sval">${speedLabel()}</span>`, 'data-sheet="speed"')}
       </div>
+      <div class="set-group"><h3>${L('كلمات الأغاني')}</h3>
+        <div class="set-row" style="display:flex;align-items:center;gap:10px;justify-content:space-between">
+          <span class="stxt"><b>${L('مزامنة الكلمات')}</b><small>${L('ضبط تقدم/تأخير الكلمات (ثوانٍ)')}</small></span>
+          <span style="display:flex;align-items:center;gap:8px">
+            <button class="btn" data-act="lyrics-offset-down">−</button>
+            <span id="lyricsOffsetVal" class="sval">${(ST.settings.lyricsOffset || 0).toFixed(1)}</span>
+            <button class="btn" data-act="lyrics-offset-up">+</button>
+          </span>
+        </div>
+      </div>
       <div class="set-group"><h3>${L('المظهر والتشغيل')}</h3>
         ${row('open-sheet', ICON.hanger, L('موضوع اللاعب'), L('ألوان شاشة التشغيل الكاملة'), `<span class="sval">${themeName(s.theme)}</span>`, 'data-sheet="theme"')}
         ${row('toggle-shuffle', ICON.shuffle, L('التشغيل العشوائي'), L('خلط الأغاني عند التشغيل'), `<span class="sval${s.shuffle ? ' on' : ''}">${s.shuffle ? L('مفعّل') : L('متوقف')}</span>`)}
@@ -3287,8 +3467,10 @@
     if (!S.current && ST.last && byId.has(ST.last.id)) {
       const t = byId.get(ST.last.id);
       S.current = t.id;
-      S.queue = [t.id];
-      S.qIndex = 0;
+      const all = T.map((x) => x.id);
+      const qi = all.indexOf(t.id);
+      S.queue = all.length ? all : [t.id];
+      S.qIndex = qi >= 0 ? qi : 0;
       if (t.url && /^(https?|benmedia):/i.test(t.url)) audio.crossOrigin = 'anonymous'; else audio.crossOrigin = null;
       audio.src = t.url;
       audio.volume = ST.settings.volume;

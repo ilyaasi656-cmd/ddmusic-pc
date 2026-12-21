@@ -1,6 +1,6 @@
 // Ben music — العملية الرئيسية: فحص المجلدات، قراءة بيانات الأغاني، حفظ الحالة.
 
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, Tray, nativeImage, protocol } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, Tray, nativeImage, protocol, screen } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
@@ -944,6 +944,7 @@ function createMiniWindow() {
     miniWin.focus();
     return;
   }
+  miniCollapsed = null;
   miniWin = new BrowserWindow({
     width: 380,
     height: 96,
@@ -971,20 +972,132 @@ function createMiniWindow() {
     try { miniWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch (e) {}
     miniWin.show();
   });
-  miniWin.on('closed', () => { miniWin = null; });
+  miniWin.on('closed', () => { miniWin = null; miniCollapsed = null; });
 }
 
+const TAB_VISIBLE = 18;
 let miniDrag = null;
+let miniCollapsed = null; // null | 'left'|'right'|'top'|'bottom'
 ipcMain.on('mini:dragStart', (_e, x, y) => {
   if (!miniWin || miniWin.isDestroyed()) return;
   const [wx, wy] = miniWin.getPosition();
-  miniDrag = { x, y, wx, wy };
+  const [ww, wh] = miniWin.getSize();
+  miniDrag = { x, y, wx, wy, ww, wh };
 });
 ipcMain.on('mini:dragMove', (_e, x, y) => {
   if (!miniWin || miniWin.isDestroyed() || !miniDrag) return;
-  miniWin.setPosition(miniDrag.wx + (x - miniDrag.x), miniDrag.wy + (y - miniDrag.y));
+  const nx = miniDrag.wx + (x - miniDrag.x);
+  const ny = miniDrag.wy + (y - miniDrag.y);
+  const [cx, cy] = miniWin.getPosition();
+  if (nx === cx && ny === cy) return;
+  // setBounds with an explicit size avoids the window growing on repeated moves
+  miniWin.setBounds({ x: nx, y: ny, width: miniDrag.ww, height: miniDrag.wh }, false);
 });
-ipcMain.on('mini:dragEnd', () => { miniDrag = null; });
+function nearestEdge(bounds) {
+  const d = screen.getPrimaryDisplay();
+  const wa = d.workArea; // {x,y,width,height}
+  const cx = bounds.x + bounds.width / 2;
+  const cy = bounds.y + bounds.height / 2;
+  const leftD = cx - wa.x;
+  const rightD = (wa.x + wa.width) - cx;
+  const topD = cy - wa.y;
+  const bottomD = (wa.y + wa.height) - cy;
+  const min = Math.min(leftD, rightD, topD, bottomD);
+  if (min === leftD) return 'left';
+  if (min === rightD) return 'right';
+  if (min === topD) return 'top';
+  return 'bottom';
+}
+function tabSize(edge) {
+  // returns {w,h} for collapsed tab depending on edge orientation
+  if (edge === 'left' || edge === 'right') return { w: 40, h: 72 };
+  return { w: 72, h: 40 };
+}
+function animateMiniBounds(from, to, duration, onDone) {
+  if (!miniWin || miniWin.isDestroyed()) return;
+  const start = Date.now();
+  const timer = setInterval(() => {
+    if (!miniWin || miniWin.isDestroyed()) { clearInterval(timer); return; }
+    const t = Math.min(1, (Date.now() - start) / duration);
+    const ease = 1 - Math.pow(1 - t, 3);
+    const x = Math.round(from.x + (to.x - from.x) * ease);
+    const y = Math.round(from.y + (to.y - from.y) * ease);
+    const w = Math.round(from.width + (to.width - from.width) * ease);
+    const h = Math.round(from.height + (to.height - from.height) * ease);
+    try { miniWin.setBounds({ x, y, width: w, height: h }, false); } catch (e) {}
+    if (t >= 1) {
+      clearInterval(timer);
+      try { miniWin.setBounds(to, false); } catch (e) {}
+      if (onDone) onDone();
+    }
+  }, 16);
+}
+function collapseMini(edge) {
+  if (!miniWin || miniWin.isDestroyed()) return;
+  const d = screen.getPrimaryDisplay();
+  const wa = d.workArea;
+  const [wx, wy] = miniWin.getPosition();
+  const [ww, wh] = miniWin.getSize();
+  miniDrag = null;
+  const { w, h } = tabSize(edge);
+  const V = TAB_VISIBLE;
+  let nx, ny;
+  if (edge === 'left') { nx = wa.x - (w - V); ny = Math.max(wa.y, Math.min(wy, wa.y + wa.height - h)); }
+  else if (edge === 'right') { nx = wa.x + wa.width - V; ny = Math.max(wa.y, Math.min(wy, wa.y + wa.height - h)); }
+  else if (edge === 'top') { ny = wa.y - (h - V); nx = Math.max(wa.x, Math.min(wx, wa.x + wa.width - w)); }
+  else { ny = wa.y + wa.height - V; nx = Math.max(wa.x, Math.min(wx, wa.x + wa.width - w)); }
+  const from = { x: wx, y: wy, width: ww, height: wh };
+  const to = { x: nx, y: ny, width: w, height: h };
+  miniCollapsed = edge;
+  try { miniWin.webContents.send('mini:collapsed', { collapsed: true, edge }); } catch (e) {}
+  animateMiniBounds(from, to, 320);
+}
+function expandMini() {
+  if (!miniWin || miniWin.isDestroyed()) return;
+  const d = screen.getPrimaryDisplay();
+  const wa = d.workArea;
+  const [ix, iy] = miniWin.getPosition();
+  const [iw, ih] = miniWin.getSize();
+  const FW = 380, FH = 96;
+  let nx, ny;
+  if (miniCollapsed === 'left') { nx = wa.x; ny = Math.max(wa.y, Math.min(iy, wa.y + wa.height - FH)); }
+  else if (miniCollapsed === 'right') { nx = wa.x + wa.width - FW; ny = Math.max(wa.y, Math.min(iy, wa.y + wa.height - FH)); }
+  else if (miniCollapsed === 'top') { ny = wa.y; nx = Math.max(wa.x, Math.min(ix, wa.x + wa.width - FW)); }
+  else { ny = wa.y + wa.height - FH; nx = Math.max(wa.x, Math.min(ix, wa.x + wa.width - FW)); }
+  const from = { x: ix, y: iy, width: iw, height: ih };
+  const to = { x: nx, y: ny, width: FW, height: FH };
+  miniCollapsed = null;
+  try { miniWin.webContents.send('mini:collapsed', { collapsed: false }); } catch (e) {}
+  animateMiniBounds(from, to, 320);
+}
+ipcMain.on('mini:dragEnd', () => {
+  if (!miniWin || miniWin.isDestroyed()) { miniDrag = null; return; }
+  // if dragged near any edge, collapse to icon
+  const [wx, wy] = miniWin.getPosition();
+  const [ww, wh] = miniWin.getSize();
+  const d = screen.getPrimaryDisplay();
+  const wa = d.workArea;
+  const threshold = 24;
+  const nearLeft = wx - wa.x < threshold;
+  const nearRight = (wa.x + wa.width) - (wx + ww) < threshold;
+  const nearTop = wy - wa.y < threshold;
+  const nearBottom = (wa.y + wa.height) - (wy + wh) < threshold;
+  miniDrag = null;
+  if (nearLeft || nearRight || nearTop || nearBottom) {
+    // pick nearest edge
+    const cx = wx + ww / 2, cy = wy + wh / 2;
+    const edges = [];
+    if (nearLeft) edges.push({ e: 'left', dist: cx - wa.x });
+    if (nearRight) edges.push({ e: 'right', dist: (wa.x + wa.width) - cx });
+    if (nearTop) edges.push({ e: 'top', dist: cy - wa.y });
+    if (nearBottom) edges.push({ e: 'bottom', dist: (wa.y + wa.height) - cy });
+    edges.sort((a, b) => a.dist - b.dist);
+    collapseMini(edges[0].e);
+  } else if (miniCollapsed) {
+    expandMini();
+  }
+});
+ipcMain.handle('mini:expand', async () => { expandMini(); return { ok: true }; });
 
 ipcMain.handle('mini:open', async () => {
   createMiniWindow();

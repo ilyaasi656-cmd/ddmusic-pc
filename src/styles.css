@@ -1963,20 +1963,21 @@ select {
   padding: 40px 8%;
   overflow-y: auto;
   color: rgba(255,255,255,0.4);
-  font-size: 22px;
+  font-size: 36px;
   line-height: 1.7;
   text-align: left;
   scroll-behavior: smooth;
 }
 .lyrics-body .lrc-line {
   padding: 6px 0;
-  transition: color 0.25s, font-size 0.25s, opacity 0.25s;
+  transition: color 0.25s, font-size 0.25s, opacity 0.25s, transform 0.25s, margin-left 0.25s;
   opacity: 0.55;
 }
 .lyrics-body .lrc-line.active {
   color: #fff;
   font-weight: 700;
   opacity: 1;
+  transform: translateX(12px);
   text-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
 }
 .lyrics-body .plain {

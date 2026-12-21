@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld('api', {
   miniDragStart: (x, y) => ipcRenderer.send('mini:dragStart', x, y),
   miniDragMove: (x, y) => ipcRenderer.send('mini:dragMove', x, y),
   miniDragEnd: () => ipcRenderer.send('mini:dragEnd'),
+  miniExpand: () => ipcRenderer.invoke('mini:expand'),
+  onMiniCollapsed: (cb) => ipcRenderer.on('mini:collapsed', (_e, d) => cb(d)),
   sendMiniState: (payload) => ipcRenderer.invoke('mini:state', payload),
   onMiniAction: (cb) => ipcRenderer.on('mini:action', (_e, d) => cb(d)),
   onPlayerState: (cb) => ipcRenderer.on('player:state', (_e, d) => cb(d)),
