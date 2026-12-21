@@ -634,7 +634,7 @@
       `<div class="ov-time" dir="ltr"><span id="ovCur">0:00</span><span>/</span><span id="ovDur">0:00</span>${Math.abs(sp - 1) > 0.01 ? `<span class="ov-speed">${sp}×</span>` : ''}</div>` +
       `<div class="ov-ring-wrap" data-act="ov-seek" title="${L('اضغط على الحلقة للانتقال')}">
         <div class="ov-ring">
-          <svg viewBox="0 0 100 100" class="ring-svg"><circle cx="50" cy="50" r="47" class="ring-bg"/><circle cx="50" cy="50" r="47" class="ring-fg" id="ovArc" pathLength="100"/><circle cx="50" cy="50" r="2.4" class="ring-thumb" id="ovThumb"/></svg>
+          <svg viewBox="0 0 100 100" class="ring-svg"><circle cx="50" cy="50" r="47" class="ring-bg"/><circle cx="50" cy="50" r="47" class="ring-fg" id="ovArc"/><circle cx="50" cy="50" r="2.4" class="ring-thumb" id="ovThumb"/></svg>
           <div class="ov-cover">${t ? art(t) : `<span class="art ph">${ICON.note}</span>`}</div>
         </div>
       </div>` +
