@@ -1338,7 +1338,8 @@ select {
   stroke: #ff3b30;
   stroke-width: 2.4;
   stroke-linecap: round;
-  stroke-dasharray: 0 100;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
 }
 .ring-thumb { fill: #fff; }
 .ov-cover {
