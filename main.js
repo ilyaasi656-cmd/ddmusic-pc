@@ -380,7 +380,7 @@ function createWindow() {
     minWidth: 1000,
     minHeight: 640,
     backgroundColor: '#00000000',
-    transparent: true,
+    backgroundMaterial: 'acrylic',
     roundedCorners: false,
     title: 'Ben music',
     show: true,
