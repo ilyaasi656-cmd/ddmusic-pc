@@ -2055,3 +2055,8 @@ select {
 .cloud-file { display: block; margin-top: 6px; font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cloud-msg { margin-top: 10px; padding: 9px 11px; border-radius: 10px; font-size: 12.5px; line-height: 1.6; color: #ffd7c2; background: rgba(255, 123, 114, 0.12); border: 1px solid rgba(255, 123, 114, 0.25); }
 .cloud-card .cloud-actions { margin-top: 14px; }
+
+.cloud-btn.google { width: 100%; padding: 12px 18px; font-size: 15px; }
+.cloud-auto { margin-top: 14px; padding: 10px 12px; border-radius: 11px; background: rgba(61,220,151,0.08); border: 1px solid rgba(61,220,151,0.18); }
+.cloud-auto b { display: block; font-size: 12.5px; color: #7ff0c3; }
+.cloud-auto small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.6; }

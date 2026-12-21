@@ -842,6 +842,7 @@ ipcMain.handle('track:download', async (_e, payload) => {
       writeState();
     }
     await scanAll();
+    if (cloud.session) setTimeout(() => { cloudSync(); }, 1500);
     return { ok: true, path: file };
   } catch (e) {
     return { ok: false, error: String((e && e.message) || e) };
@@ -1028,9 +1029,9 @@ function createTray() {
   tray.on('double-click', () => showMainWindow());
 }
 
-/* ================= الحساب السحابي (Supabase) ================= */
+/* ================= الحساب السحابي (Google Drive) ================= */
 
-const CLOUD_BUCKET = 'benmusic';
+const CLOUD_SCOPE = 'https://www.googleapis.com/auth/drive.file openid email profile';
 const cloudPath = () => userFile('ben-cloud.json');
 let cloud = {};
 let cloudBusy = false;
@@ -1046,19 +1047,16 @@ function saveCloud() {
     fs.writeFileSync(cloudPath(), JSON.stringify(cloud), { mode: 0o600 });
   } catch (e) {}
 }
-function cloudCfg() {
-  const url = String(cloud.url || '').trim().replace(/\/+$/, '');
-  const key = String(cloud.key || '').trim();
-  if (!/^https?:\/\//i.test(url) || !key) return null;
-  return { url, key };
+function cloudClientId() {
+  const saved = String(cloud.clientId || '').trim();
+  const env = String(process.env.BEN_GOOGLE_CLIENT_ID || '').trim();
+  return saved || env;
 }
 function cloudStatus() {
-  const cfg = cloudCfg();
   const s = cloud.session;
   return {
-    configured: !!cfg,
-    url: cfg ? cfg.url : '',
-    user: s && s.user ? { id: s.user.id, email: s.user.email || '' } : null,
+    configured: !!cloudClientId(),
+    user: s && s.user ? { id: s.user.id || s.user.sub || '', email: s.user.email || '', name: s.user.name || '' } : null,
     syncing: cloudBusy,
     progress: cloudProgress,
     lastSync: cloud.lastSync || 0,
@@ -1068,71 +1066,146 @@ function cloudStatus() {
 function sendCloud() {
   try { send('cloud:state', cloudStatus()); } catch (e) {}
 }
-function cloudEnc(p) {
-  return String(p).split('/').map((s) => encodeURIComponent(s)).join('/');
-}
-async function cloudAuth(pathname, body) {
-  const cfg = cloudCfg();
-  if (!cfg) throw new Error('cloud not configured');
-  const r = await fetch(cfg.url + pathname, {
+
+async function googleToken(params) {
+  const r = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
-    headers: { apikey: cfg.key, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body || {})
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(params).toString()
   });
   const j = await r.json().catch(() => null);
-  if (!r.ok) {
-    const msg = (j && (j.msg || j.error_description || j.error || j.message)) || ('http ' + r.status);
-    throw new Error(msg);
-  }
+  if (!r.ok) throw new Error((j && (j.error_description || j.error)) || ('http ' + r.status));
   return j || {};
+}
+function decodeJwt(t) {
+  try {
+    const p = String(t || '').split('.')[1] || '';
+    return JSON.parse(Buffer.from(p.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+  } catch (e) {
+    return {};
+  }
 }
 function cloudSetSession(j) {
   if (!j || !j.access_token) return false;
+  const prof = j.id_token ? decodeJwt(j.id_token) : {};
+  const old = cloud.session && cloud.session.user ? cloud.session.user : {};
   cloud.session = {
     access_token: j.access_token,
-    refresh_token: j.refresh_token || '',
+    refresh_token: j.refresh_token || (cloud.session && cloud.session.refresh_token) || '',
     expires_at: Date.now() + (Number(j.expires_in) || 3600) * 1000,
     user: {
-      id: (j.user && j.user.id) || '',
-      email: (j.user && j.user.email) || ''
+      id: prof.sub || old.id || '',
+      email: prof.email || old.email || '',
+      name: prof.name || old.name || ''
     }
   };
   saveCloud();
   return true;
 }
 async function cloudRefresh() {
-  if (!cloud.session || !cloud.session.refresh_token) throw new Error('انتهت الجلسة');
-  const j = await cloudAuth('/auth/v1/token?grant_type=refresh_token', { refresh_token: cloud.session.refresh_token });
+  const cid = cloudClientId();
+  const rt = cloud.session && cloud.session.refresh_token;
+  if (!cid || !rt) throw new Error('انتهت الجلسة، سجّل الدخول مرة أخرى');
+  const j = await googleToken({ client_id: cid, refresh_token: rt, grant_type: 'refresh_token' });
   if (!cloudSetSession(j)) throw new Error('تعذر تجديد الجلسة');
 }
 async function cloudEnsure() {
   if (!cloud.session) throw new Error('not signed in');
   if (Date.now() > (cloud.session.expires_at || 0) - 60000) await cloudRefresh();
 }
-async function cloudUserFetch(pathname, opts) {
+async function cloudApi(pathname, opts, retry) {
   await cloudEnsure();
-  const cfg = cloudCfg();
-  const build = () => Object.assign({}, opts || {}, {
+  const url = /^https?:/i.test(pathname) ? pathname : ('https://www.googleapis.com' + pathname);
+  const r = await fetch(url, Object.assign({}, opts || {}, {
     headers: Object.assign({}, (opts && opts.headers) || {}, {
-      apikey: cfg.key,
       Authorization: 'Bearer ' + cloud.session.access_token
     })
-  });
-  let r = await fetch(cfg.url + pathname, build());
-  if (r.status === 401 && cloud.session.refresh_token) {
+  }));
+  if (r.status === 401 && retry !== false && cloud.session.refresh_token) {
     try { if (r.body) r.body.cancel(); } catch (e) {}
     await cloudRefresh();
-    r = await fetch(cfg.url + pathname, build());
+    return cloudApi(pathname, opts, false);
   }
   return r;
 }
-async function cloudUpload(objectPath, body, contentType) {
-  return cloudUserFetch('/storage/v1/object/' + CLOUD_BUCKET + '/' + cloudEnc(objectPath), {
+async function driveErr(r) {
+  try {
+    const t = await r.text();
+    try {
+      const j = JSON.parse(t);
+      return (j.error && (j.error.message || j.error.status)) || ('http ' + r.status);
+    } catch (e) {
+      return ('http ' + r.status + ' ' + t.slice(0, 120));
+    }
+  } catch (e) {
+    return 'http ' + r.status;
+  }
+}
+async function driveFindFolder() {
+  const q = "name = 'Ben music' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+  const r = await cloudApi('/drive/v3/files?' + new URLSearchParams({ q, fields: 'files(id,name)', pageSize: '10' }));
+  if (!r.ok) throw new Error(await driveErr(r));
+  const j = await r.json().catch(() => ({}));
+  const f = (j.files || [])[0];
+  if (f && f.id) return f.id;
+  const c = await cloudApi('/drive/v3/files?fields=id', {
     method: 'POST',
-    headers: { 'Content-Type': contentType || 'application/octet-stream', 'x-upsert': 'true' },
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Ben music', mimeType: 'application/vnd.google-apps.folder' })
+  });
+  if (!c.ok) throw new Error(await driveErr(c));
+  const cj = await c.json();
+  return cj.id;
+}
+async function driveList(folderId) {
+  const out = [];
+  let pageToken = '';
+  do {
+    const params = {
+      q: "'" + folderId + "' in parents and trashed = false",
+      fields: 'nextPageToken,files(id,name,size,mimeType)',
+      pageSize: '1000'
+    };
+    if (pageToken) params.pageToken = pageToken;
+    const r = await cloudApi('/drive/v3/files?' + new URLSearchParams(params));
+    if (!r.ok) throw new Error(await driveErr(r));
+    const j = await r.json().catch(() => ({}));
+    for (const f of (j.files || [])) out.push(f);
+    pageToken = j.nextPageToken || '';
+  } while (pageToken);
+  return out;
+}
+async function driveUpload(name, buf, mime, folderId, existingId) {
+  if (existingId) {
+    const r = await cloudApi('/upload/drive/v3/files/' + encodeURIComponent(existingId) + '?uploadType=media', {
+      method: 'PATCH',
+      headers: { 'Content-Type': mime },
+      body: buf
+    });
+    if (!r.ok) throw new Error(await driveErr(r));
+    return (await r.json().catch(() => ({}))).id || existingId;
+  }
+  const boundary = 'benmusic' + crypto.randomBytes(8).toString('hex');
+  const meta = JSON.stringify({ name, parents: [folderId] });
+  const body = Buffer.concat([
+    Buffer.from('--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n--' + boundary + '\r\nContent-Type: ' + mime + '\r\n\r\n'),
+    buf,
+    Buffer.from('\r\n--' + boundary + '--\r\n')
+  ]);
+  const r = await cloudApi('/upload/drive/v3/files?uploadType=multipart&fields=id', {
+    method: 'POST',
+    headers: { 'Content-Type': 'multipart/related; boundary=' + boundary },
     body
   });
+  if (!r.ok) throw new Error(await driveErr(r));
+  return (await r.json().catch(() => ({}))).id;
 }
+async function driveDownload(id) {
+  const r = await cloudApi('/drive/v3/files/' + encodeURIComponent(id) + '?alt=media');
+  if (!r.ok) throw new Error(await driveErr(r));
+  return Buffer.from(await r.arrayBuffer());
+}
+
 async function cloudSync() {
   if (cloudBusy) return { ok: false, error: 'busy' };
   if (!cloud.session) return { ok: false, error: 'not signed in' };
@@ -1143,18 +1216,16 @@ async function cloudSync() {
   let uploaded = 0, downloaded = 0;
   try {
     await cloudEnsure();
-    const uid = cloud.session.user.id;
-    const manifestPath = uid + '/library.json';
-    let manifest = { v: 1, files: [] };
-    const mr = await cloudUserFetch('/storage/v1/object/' + CLOUD_BUCKET + '/' + cloudEnc(manifestPath));
-    if (mr.ok) {
-      try { manifest = await mr.json(); } catch (e) {}
+    const folderId = await driveFindFolder();
+    const remoteFiles = await driveList(folderId);
+    const byName = new Map();
+    for (const f of remoteFiles) {
+      if (f && f.name && f.mimeType !== 'application/vnd.google-apps.folder') {
+        byName.set(String(f.name).toLowerCase(), { id: f.id, size: Number(f.size) || 0 });
+      }
     }
-    if (!manifest || !Array.isArray(manifest.files)) manifest = { v: 1, files: [] };
-    const byName = new Map(manifest.files.map((f) => [String(f.name || '').toLowerCase(), f]));
     const local = (tracks || []).filter((t) => t && t.path && fs.existsSync(t.path));
     const localNames = new Set(local.map((t) => path.basename(t.path).toLowerCase()));
-    let changed = false;
 
     for (let i = 0; i < local.length; i++) {
       const t = local[i];
@@ -1170,40 +1241,34 @@ async function cloudSync() {
         const buf = await fsp.readFile(t.path);
         const ext = path.extname(name).toLowerCase();
         const ct = ext === '.mp3' ? 'audio/mpeg' : (ext === '.m4a' || ext === '.mp4') ? 'audio/mp4' : ext === '.wav' ? 'audio/wav' : ext === '.flac' ? 'audio/flac' : (ext === '.ogg' || ext === '.oga' || ext === '.opus') ? 'audio/ogg' : 'application/octet-stream';
-        const r = await cloudUpload(uid + '/tracks/' + name, buf, ct);
-        if (!r.ok) {
-          const txt = await r.text().catch(() => '');
-          throw new Error('upload http ' + r.status + ' ' + txt.slice(0, 120));
-        }
-        const entry = { name, size, title: t.title || '', artist: t.artist || '', updatedAt: Date.now() };
-        byName.set(key, entry);
-        const at = manifest.files.findIndex((f) => String((f && f.name) || '').toLowerCase() === key);
-        if (at >= 0) manifest.files[at] = entry; else manifest.files.push(entry);
+        const id = await driveUpload(name, buf, ct, folderId, prev ? prev.id : null);
+        byName.set(key, { id, size });
         uploaded++;
-        changed = true;
       } catch (e) {
         cloud.message = 'تعذر رفع ' + name;
       }
     }
 
     const dir = path.join(app.getPath('music'), 'Ben music');
-    const remote = manifest.files.filter((f) => f && f.name);
-    if (remote.some((f) => !localNames.has(String(f.name).toLowerCase()))) {
+    const remoteAudio = remoteFiles.filter((f) => f && f.name && f.mimeType !== 'application/vnd.google-apps.folder');
+    if (remoteAudio.some((f) => !localNames.has(String(f.name).toLowerCase()))) {
       try { await fsp.mkdir(dir, { recursive: true }); } catch (e) {}
     }
-    for (let i = 0; i < remote.length; i++) {
-      const f = remote[i];
-      const name = String(f.name);
+    for (let i = 0; i < remoteAudio.length; i++) {
+      const f = remoteAudio[i];
+      const name = path.basename(String(f.name));
+      if (!name) continue;
       const key = name.toLowerCase();
       if (localNames.has(key)) continue;
-      const dest = path.join(dir, path.basename(name));
-      if (fs.existsSync(dest)) { localNames.add(key); continue; }
-      cloudProgress = { phase: 'تنزيل الأغاني', done: i, total: remote.length, file: name };
+      const dest = path.join(dir, name);
+      let localSize = -1;
+      try { localSize = fs.statSync(dest).size; } catch (e) {}
+      const remoteSize = Number(f.size) || 0;
+      if (localSize === remoteSize && localSize >= 0) { localNames.add(key); continue; }
+      cloudProgress = { phase: 'تنزيل الأغاني', done: i, total: remoteAudio.length, file: name };
       sendCloud();
       try {
-        const r = await cloudUserFetch('/storage/v1/object/' + CLOUD_BUCKET + '/' + cloudEnc(uid + '/tracks/' + name));
-        if (!r.ok) throw new Error('download http ' + r.status);
-        const buf = Buffer.from(await r.arrayBuffer());
+        const buf = await driveDownload(f.id);
         await fsp.writeFile(dest, buf);
         localNames.add(key);
         downloaded++;
@@ -1211,11 +1276,6 @@ async function cloudSync() {
         cloud.message = 'تعذر تنزيل ' + name;
       }
     }
-
-    cloudProgress = { phase: 'حفظ المكتبة', done: 1, total: 1 };
-    sendCloud();
-    const up = await cloudUpload(manifestPath, Buffer.from(JSON.stringify(manifest)), 'application/json');
-    if (!up.ok) cloud.message = 'تعذر حفظ قائمة المكتبة السحابية';
 
     if (downloaded > 0) {
       const norm = path.resolve(dir);
@@ -1242,50 +1302,84 @@ async function cloudSync() {
 }
 
 ipcMain.handle('cloud:status', async () => cloudStatus());
-ipcMain.handle('cloud:configure', async (_e, payload) => {
-  const url = String((payload && payload.url) || '').trim().replace(/\/+$/, '');
-  const key = String((payload && payload.key) || '').trim();
-  if (!/^https?:\/\//i.test(url) || !key) return { ok: false, error: 'invalid', status: cloudStatus() };
-  if (cloud.url !== url || cloud.key !== key) cloud.session = null;
-  cloud.url = url;
-  cloud.key = key;
+ipcMain.handle('cloud:set-client', async (_e, payload) => {
+  const cid = String((payload && payload.clientId) || '').trim();
+  if (cid && !/\.apps\.googleusercontent\.com$/i.test(cid)) return { ok: false, error: 'معرّف العميل غير صحيح' };
+  cloud.clientId = cid;
+  if (!cid) cloud.session = null;
   saveCloud();
   return { ok: true, status: cloudStatus() };
 });
-ipcMain.handle('cloud:signup', async (_e, payload) => {
-  try {
-    const email = String((payload && payload.email) || '').trim();
-    const password = String((payload && payload.password) || '');
-    if (!email || password.length < 6) return { ok: false, error: 'أدخل بريداً صحيحاً وكلمة سر من 6 أحرف على الأقل' };
-    const j = await cloudAuth('/auth/v1/signup', { email, password });
-    const has = cloudSetSession(j);
-    if (!has) return { ok: true, pending: true, status: cloudStatus(), message: 'تم إنشاء الحساب. افتح بريدك وأكد التسجيل ثم سجّل الدخول.' };
-    cloudSync();
-    return { ok: true, status: cloudStatus() };
-  } catch (e) {
-    return { ok: false, error: String((e && e.message) || e) };
-  }
-});
 ipcMain.handle('cloud:signin', async (_e, payload) => {
-  try {
-    const email = String((payload && payload.email) || '').trim();
-    const password = String((payload && payload.password) || '');
-    if (!email || !password) return { ok: false, error: 'أدخل البريد وكلمة السر' };
-    const j = await cloudAuth('/auth/v1/token?grant_type=password', { email, password });
-    if (!cloudSetSession(j)) return { ok: false, error: 'بيانات الدخول غير صحيحة' };
-    cloudSync();
-    return { ok: true, status: cloudStatus() };
-  } catch (e) {
-    return { ok: false, error: String((e && e.message) || e) };
-  }
+  const cid = String((payload && payload.clientId) || '').trim() || cloudClientId();
+  if (cid && !/\.apps\.googleusercontent\.com$/i.test(cid)) return { ok: false, error: 'معرّف العميل غير صحيح' };
+  if (cid && cid !== cloud.clientId) { cloud.clientId = cid; saveCloud(); }
+  if (!cid) return { ok: false, error: 'missing client id', needClientId: true };
+  const verifier = crypto.randomBytes(48).toString('base64url');
+  const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+  const state = crypto.randomBytes(16).toString('hex');
+  return await new Promise((resolve) => {
+    let done = false;
+    let redirectUri = '';
+    const srv = http.createServer(async (req, res) => {
+      try {
+        const u = new URL(req.url || '/', 'http://127.0.0.1');
+        if (u.pathname !== '/callback') { res.writeHead(404); res.end(); return; }
+        const err = u.searchParams.get('error');
+        const code = u.searchParams.get('code');
+        const st = u.searchParams.get('state');
+        const page = (msg) => {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>Ben music</title></head><body style="font-family:Segoe UI,Arial;background:#0d0d0f;color:#fff;display:grid;place-items:center;height:100vh;margin:0"><div style="text-align:center;max-width:420px;padding:24px"><div style="width:64px;height:64px;margin:0 auto 18px;border-radius:18px;background:linear-gradient(135deg,#ff7a2e,#e83636);display:grid;place-items:center;font-size:30px">♪</div><h2 style="margin:0 0 8px">' + msg + '</h2><p style="color:#aaa;margin:0">Ben music</p></div></body></html>');
+        };
+        if (err) { page('تم إلغاء تسجيل الدخول'); finish({ ok: false, error: 'تم إلغاء تسجيل الدخول' }); return; }
+        if (!code || st !== state) { page('طلب غير صالح'); finish({ ok: false, error: 'طلب غير صالح' }); return; }
+        page('تم تسجيل الدخول بنجاح');
+        try {
+          const j = await googleToken({ code, client_id: cid, code_verifier: verifier, redirect_uri: redirectUri, grant_type: 'authorization_code' });
+          cloudSetSession(j);
+          finish({ ok: true, status: cloudStatus() });
+        } catch (e) {
+          finish({ ok: false, error: String((e && e.message) || e) });
+        }
+      } catch (e) {
+        try { res.writeHead(500); res.end(); } catch (_) {}
+        finish({ ok: false, error: String((e && e.message) || e) });
+      }
+    });
+    const finish = (result) => {
+      if (done) return;
+      done = true;
+      try { srv.close(); } catch (e) {}
+      if (result && result.ok) cloudSync();
+      resolve(result);
+    };
+    srv.on('error', (e) => finish({ ok: false, error: String((e && e.message) || e) }));
+    srv.listen(0, '127.0.0.1', () => {
+      const port = srv.address().port;
+      redirectUri = 'http://127.0.0.1:' + port + '/callback';
+      const params = new URLSearchParams({
+        client_id: cid,
+        redirect_uri: redirectUri,
+        response_type: 'code',
+        scope: CLOUD_SCOPE,
+        access_type: 'offline',
+        prompt: 'consent',
+        state,
+        code_challenge: challenge,
+        code_challenge_method: 'S256'
+      });
+      const authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString();
+      try { shell.openExternal(authUrl); } catch (e) { finish({ ok: false, error: 'تعذر فتح المتصفح' }); }
+      setTimeout(() => finish({ ok: false, error: 'انتهت مهلة تسجيل الدخول' }), 180000);
+    });
+  });
 });
 ipcMain.handle('cloud:signout', async () => {
   try {
     if (cloud.session) {
-      const cfg = cloudCfg();
-      if (cfg && cloud.session.access_token) {
-        fetch(cfg.url + '/auth/v1/logout', { method: 'POST', headers: { apikey: cfg.key, Authorization: 'Bearer ' + cloud.session.access_token } }).catch(() => {});
-      }
+      const tok = cloud.session.refresh_token || cloud.session.access_token;
+      if (tok) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(tok), { method: 'POST' }).catch(() => {});
     }
   } catch (e) {}
   cloud.session = null;
@@ -1295,12 +1389,6 @@ ipcMain.handle('cloud:signout', async () => {
   return { ok: true, status: cloudStatus() };
 });
 ipcMain.handle('cloud:sync', async () => cloudSync());
-ipcMain.handle('cloud:forget', async () => {
-  cloud = {};
-  saveCloud();
-  sendCloud();
-  return { ok: true, status: cloudStatus() };
-});
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -1366,6 +1454,8 @@ if (!gotLock) {
     createWindow();
     scanAll();
     createTray();
+    setTimeout(() => { if (cloud.session) cloudSync(); }, 5000);
+    setInterval(() => { if (cloud.session && !cloudBusy) cloudSync(); }, 10 * 60 * 1000);
   });
 
   app.on('before-quit', () => {

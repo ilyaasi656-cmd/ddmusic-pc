@@ -190,7 +190,7 @@
   let problems = [];
   let featuredSeed = 0;
   const CLOUD = { configured: false, url: '', user: null, syncing: false, progress: {}, lastSync: 0, message: '' };
-  const CLOUD_SQL = `insert into storage.buckets (id, name, public) values ('benmusic', 'benmusic', false) on conflict (id) do nothing;\ncreate policy "benmusic own files" on storage.objects for all to authenticated\n  using (bucket_id = 'benmusic' and (storage.foldername(name))[1] = auth.uid()::text)\n  with check (bucket_id = 'benmusic' and (storage.foldername(name))[1] = auth.uid()::text);`;
+
   let overlayOpen = false;
   let ovDrag = null;
   let vizRaf = null;
@@ -1650,41 +1650,19 @@
     if (!el) return;
     const act = el.dataset.act;
 
-    if (act === 'cloud-save') {
-      const url = ($('#cloudUrl') || {}).value || '';
-      const key = ($('#cloudKey') || {}).value || '';
-      if (!/^https?:\/\//i.test(url.trim()) || !key.trim()) return toast(L('أدخل رابط المشروع والمفتاح'));
-      const r = await api.cloudConfigure({ url, key });
+    if (act === 'cloud-signin') {
+      const cid = (($('#cloudClient') || {}).value || '').trim();
+      if (!CLOUD.configured && !cid) return toast(L('أدخل معرّف تطبيق Google'));
+      if (cid && !/\.apps\.googleusercontent\.com$/i.test(cid)) return toast(L('معرّف العميل غير صحيح'));
+      CLOUD.message = '';
+      toast(L('جاري فتح المتصفح…'));
+      const r = await api.cloudSignin(cid ? { clientId: cid } : {});
       if (r && r.status) Object.assign(CLOUD, r.status);
-      paintCloudCard();
-      if (r && r.ok) toast(L('تم ربط الحساب السحابي'));
-      else toast(L('بيانات غير صحيحة'));
-      return;
-    }
-    if (act === 'cloud-forget') {
-      const r = await api.cloudForget();
-      if (r && r.status) Object.assign(CLOUD, r.status);
-      paintCloudCard();
-      return;
-    }
-    if (act === 'cloud-signin' || act === 'cloud-signup') {
-      const email = ($('#cloudEmail') || {}).value || '';
-      const password = ($('#cloudPass') || {}).value || '';
-      if (!email.trim() || !password) return toast(L('أدخل البريد وكلمة السر'));
-      if (act === 'cloud-signup' && password.length < 6) return toast(L('كلمة السر 6 أحرف على الأقل'));
-      toast(act === 'cloud-signup' ? L('جاري إنشاء الحساب…') : L('جاري تسجيل الدخول…'));
-      const r = act === 'cloud-signup' ? await api.cloudSignup({ email, password }) : await api.cloudSignin({ email, password });
-      if (r && r.status) Object.assign(CLOUD, r.status);
-      if (r && r.ok && r.pending) {
-        CLOUD.message = r.message || '';
-        paintCloudCard();
-        toast(CLOUD.message);
-        return;
-      }
       if (r && r.ok) {
         CLOUD.message = '';
         paintCloudCard();
         toast(L('تم تسجيل الدخول'));
+        if (sheetType === 'account') renderSheet();
       } else {
         CLOUD.message = (r && r.error) || L('فشل تسجيل الدخول');
         paintCloudCard();
@@ -1692,14 +1670,10 @@
       }
       return;
     }
-    if (act === 'cloud-sync') {
-      toast(L('جاري المزامنة…'));
-      const r = await api.cloudSync();
-      const s = await api.cloudStatus();
-      if (s) Object.assign(CLOUD, s);
+    if (act === 'cloud-change-client') {
+      const r = await api.cloudSetClient({ clientId: '' });
+      if (r && r.status) Object.assign(CLOUD, r.status);
       paintCloudCard();
-      if (r && r.ok) toast(LF('تمت المزامنة: رفع {u} وتنزيل {d}', { u: r.uploaded || 0, d: r.downloaded || 0 }));
-      else toast((r && r.error) || L('فشلت المزامنة'));
       return;
     }
     if (act === 'cloud-signout') {
@@ -1707,15 +1681,6 @@
       if (r && r.status) Object.assign(CLOUD, r.status);
       paintCloudCard();
       toast(L('تم تسجيل الخروج'));
-      return;
-    }
-    if (act === 'cloud-copy-sql') {
-      try {
-        await navigator.clipboard.writeText(CLOUD_SQL);
-        toast(L('تم نسخ الكود'));
-      } catch (e) {
-        toast(L('تعذر النسخ'));
-      }
       return;
     }
 
@@ -2248,7 +2213,7 @@
     }
     $('#settingsBtn').addEventListener('click', () => openSettings());
     const accBtn2 = $('#accountBtn');
-    if (accBtn2) accBtn2.addEventListener('click', () => openSettings());
+    if (accBtn2) accBtn2.addEventListener('click', () => openSheet('account'));
     const lb = $('#lyricsBtn'); if (lb) lb.addEventListener('click', () => openLyrics());
     const lcb = $('#lyricsCloseBtn'); if (lcb) lcb.addEventListener('click', () => closeLyrics());
     const lback = $('#lyricsBack'); if (lback) lback.addEventListener('click', (e) => { if (e.target === lback) closeLyrics(); });
@@ -2447,6 +2412,8 @@
       h = sheetHead(L('كلمات الأغاني')) +
         (t ? `<div class="sh-track"><span class="tart">${art(t)}</span><span class="tmain"><b>${esc(t.title)}</b><small>${esc(t.artist || '')}</small></span></div>` : '') +
         `<div class="lyrics-box">${t && t.lyrics ? esc(t.lyrics) : L('لا توجد كلمات محفوظة داخل ملف هذه الأغنية.')}</div>`;
+    } else if (sheetType === 'account') {
+      h = sheetHead(L('الحساب')) + `<div id="cloudCard">${cloudSheetHTML()}</div>`;
     } else if (sheetType === 'tags') {
       if (!t) return;
       h = sheetHead(L('تعديل الوسوم')) +
@@ -3210,62 +3177,59 @@
 
   /* ================= صفحة الإعدادات ================= */
 
-  function cloudCardHTML() {
+  function cloudSheetHTML() {
     const c = CLOUD;
-    const wrap = (inner) => `<div class="cloud-card">${inner}</div>`;
-    if (!c.configured) {
-      return wrap(`
-        <div class="cloud-head"><span class="cloud-ic">${ICON.cloud}</span><div><b>${L('احفظ أغانيك في حسابك')}</b><small>${L('اربط حسابك السحابي لتُرفع أغانيك وتظهر على أي جهاز تسجّل منه.')}</small></div></div>
-        <div class="cloud-form">
-          <label>${L('رابط المشروع (Project URL)')}<input type="text" id="cloudUrl" placeholder="https://xxxx.supabase.co" dir="ltr" value="${esc(c.url || '')}" /></label>
-          <label>${L('المفتاح العام (anon key)')}<input type="password" id="cloudKey" placeholder="eyJhbGciOi..." dir="ltr" /></label>
-          <button class="cloud-btn primary" data-act="cloud-save">${L('ربط الحساب')}</button>
-        </div>
-        <div class="cloud-help">
-          <b>${L('كيف أحصل عليهما؟')}</b>
-          <ol>
-            <li>${L('أنشئ مشروعاً مجانياً في supabase.com.')}</li>
-            <li>${L('من Project Settings ثم API انسخ Project URL و anon public key.')}</li>
-            <li>${L('من SQL Editor نفّذ الكود التالي مرة واحدة لإنشاء مساحة الملفات:')}</li>
-          </ol>
-          <div class="cloud-sql"><code>${esc(CLOUD_SQL)}</code><button class="cloud-mini" data-act="cloud-copy-sql">${L('نسخ')}</button></div>
-        </div>`);
-    }
     if (!c.user) {
-      return wrap(`
-        <div class="cloud-head"><span class="cloud-ic">${ICON.cloud}</span><div><b>${L('تسجيل الدخول')}</b><small>${L('ادخل بحسابك أو أنشئ حساباً جديداً.')}</small></div></div>
-        <div class="cloud-form">
-          <label>${L('البريد الإلكتروني')}<input type="email" id="cloudEmail" placeholder="you@example.com" dir="ltr" autocomplete="email" /></label>
-          <label>${L('كلمة السر')}<input type="password" id="cloudPass" placeholder="••••••••" dir="ltr" autocomplete="current-password" /></label>
-          <div class="cloud-actions">
-            <button class="cloud-btn primary" data-act="cloud-signin">${L('دخول')}</button>
-            <button class="cloud-btn" data-act="cloud-signup">${L('إنشاء حساب')}</button>
+      if (!c.configured) {
+        return `<div class="cloud-card">
+          <div class="cloud-head"><span class="cloud-ic">${ICON.cloud}</span><div><b>${L('الدخول بحساب Google')}</b><small>${L('اربط حسابك مرة واحدة لتُرفع أغانيك تلقائياً إلى Google Drive.')}</small></div></div>
+          <div class="cloud-form">
+            <label>${L('معرّف تطبيق Google (Client ID)')}<input type="text" id="cloudClient" placeholder="xxxx.apps.googleusercontent.com" dir="ltr" /></label>
+            <button class="cloud-btn primary" data-act="cloud-signin">${L('متابعة')}</button>
           </div>
+          <div class="cloud-help">
+            <b>${L('من أين أحصل عليه؟ (مرة واحدة فقط)')}</b>
+            <ol>
+              <li>${L('افتح console.cloud.google.com وأنشئ مشروعاً.')}</li>
+              <li>${L('فعّل Google Drive API من APIs & Services.')}</li>
+              <li>${L('من Credentials أنشئ OAuth client ID من نوع Desktop app.')}</li>
+              <li>${L('انسخ Client ID والصقه هنا.')}</li>
+            </ol>
+          </div>
+          ${c.message ? `<div class="cloud-msg">${esc(c.message)}</div>` : ''}
+        </div>`;
+      }
+      return `<div class="cloud-card">
+        <div class="cloud-head"><span class="cloud-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 11.1H12v3.2h5.35c-.5 2.3-2.44 3.6-5.35 3.6a5.9 5.9 0 010-11.8c1.48 0 2.82.52 3.87 1.52l2.4-2.4A9.5 9.5 0 0012 2.5a9.5 9.5 0 100 19c5.5 0 9.1-3.87 9.1-9.3 0-.38-.04-.75-.1-1.1z"/></svg></span><div><b>${L('الدخول بحساب Google')}</b><small>${L('سيُفتح المتصفح لتختار حسابك، ثم تُزامَن أغانيك تلقائياً.')}</small></div></div>
+        <div class="cloud-actions">
+          <button class="cloud-btn primary google" data-act="cloud-signin">${L('تسجيل الدخول بـ Google')}</button>
         </div>
         ${c.message ? `<div class="cloud-msg">${esc(c.message)}</div>` : ''}
-        <button class="cloud-link" data-act="cloud-forget">${L('تغيير إعدادات الاتصال')}</button>`);
+        <button class="cloud-link" data-act="cloud-change-client">${L('تغيير معرّف التطبيق')}</button>
+      </div>`;
     }
     const email = c.user.email || '';
-    const initial = (email || 'B').trim().charAt(0).toUpperCase();
+    const initial = (c.user.name || email || 'G').trim().charAt(0).toUpperCase();
     const p = c.progress || {};
     const pct = p.total ? Math.min(100, Math.round((p.done / p.total) * 100)) : 0;
     const status = c.syncing ? (p.phase || L('جاري المزامنة…')) + (p.total ? ` (${p.done || 0}/${p.total})` : '') : (c.lastSync ? LF('آخر مزامنة: {t}', { t: new Date(c.lastSync).toLocaleString() }) : L('جاهز للمزامنة'));
-    return wrap(`
+    return `<div class="cloud-card">
       <div class="cloud-account">
         <span class="cloud-avatar">${esc(initial)}</span>
-        <div class="cloud-who"><b>${esc(email)}</b><small>${esc(status)}</small></div>
+        <div class="cloud-who"><b>${esc(c.user.name || email)}</b><small>${esc(email)}</small><small>${esc(status)}</small></div>
         <span class="cloud-dot${c.syncing ? ' busy' : ''}"></span>
       </div>
       ${c.syncing ? `<div class="cloud-progress"><i style="width:${pct}%"></i></div>${p.file ? `<small class="cloud-file">${esc(p.file)}</small>` : ''}` : ''}
       ${c.message ? `<div class="cloud-msg">${esc(c.message)}</div>` : ''}
+      <div class="cloud-auto"><b>${L('المزامنة تلقائية')}</b><small>${L('تُرفع أغانيك عند تنزيلها وتُنزّل أغاني حسابك على أي جهاز تلقائياً.')}</small></div>
       <div class="cloud-actions">
-        <button class="cloud-btn primary" data-act="cloud-sync" ${c.syncing ? 'disabled' : ''}>${ICON.scan}<span>${L('مزامنة الآن')}</span></button>
         <button class="cloud-btn" data-act="cloud-signout" ${c.syncing ? 'disabled' : ''}>${L('تسجيل الخروج')}</button>
-      </div>`);
+      </div>
+    </div>`;
   }
   function paintCloudCard() {
     const host = $('#cloudCard');
-    if (host) host.innerHTML = cloudCardHTML();
+    if (host && sheetType === 'account') host.innerHTML = cloudSheetHTML();
     const btn = $('#accountBtn');
     if (btn) btn.classList.toggle('on', !!CLOUD.user);
   }
@@ -3282,9 +3246,6 @@
     const row = (act, icon, title, sub, extra, attrs) => `<button class="set-row" data-act="${act}" ${attrs || ''}><span class="sic">${icon}</span><span class="stxt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${extra || ''}</button>`;
     const langLabel = s.lang === 'en' ? 'English' : 'العربية';
     return `<div class="set-page-head"><button class="back-btn" data-act="back" style="margin:0">${ICON.chev} ${L('رجوع')}</button><h1>${L('الإعدادات')}</h1></div>
-      <div class="set-group"><h3>${L('الحساب والسحابة')}</h3>
-        <div id="cloudCard">${cloudCardHTML()}</div>
-      </div>
       <div class="set-group"><h3>${L('عام')}</h3>
         ${row('open-sheet', ICON.globe, L('لغة التطبيق'), L('اختر لغة واجهة التطبيق'), `<span class="sval">${langLabel}</span>`, 'data-sheet="language"')}
         ${row('open-sheet', ICON.hanger, L('سمات المظهر'), L('تخصيص مظهر مشغل الموسيقى'), `<span class="sval">${themeName(s.theme)}</span>`, 'data-sheet="theme"')}
@@ -3414,6 +3375,7 @@
         Object.assign(CLOUD, s);
         paintCloudCard();
         if (wasSyncing && !s.syncing && s.lastSync) toast(L('تمت المزامنة'));
+        if (sheetType === 'account') paintCloudCard();
       });
     }
 
