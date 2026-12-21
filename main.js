@@ -465,8 +465,13 @@ ipcMain.handle('lyrics:fetch', async (_e, payload) => {
       if (res.ok) {
         const data = await res.json();
         if (data && (data.syncedLyrics || data.plainLyrics)) {
-          clearTimeout(to);
-          return { synced: data.syncedLyrics || '', plain: data.plainLyrics || '' };
+          // قبول النتيجة المطابقة فقط إذا كانت مدتها قريبة من مدة الأغنية
+          const dur = Number(p.duration) || 0;
+          const dd = Number(data.duration) || 0;
+          if (!dur || !dd || Math.abs(dd - dur) <= 3) {
+            clearTimeout(to);
+            return { synced: data.syncedLyrics || '', plain: data.plainLyrics || '' };
+          }
         }
       }
       // search
@@ -493,11 +498,9 @@ ipcMain.handle('lyrics:fetch', async (_e, payload) => {
     const withL = (arr || []).filter((it) => it && (it.syncedLyrics || it.plainLyrics));
     if (!withL.length) return null;
     const dur = Number(p.duration) || 0;
-    withL.sort((a, b) => {
-      const da = dur ? Math.abs((Number(a.duration) || 0) - dur) : 0;
-      const db = dur ? Math.abs((Number(b.duration) || 0) - dur) : 0;
-      return da - db;
-    });
+    // الأقرب مدة أولاً، مع تفضيل الكلمات المتزامنة
+    const score = (it) => (dur ? Math.abs((Number(it.duration) || 0) - dur) : 0) + (it.syncedLyrics ? 0 : 1.5);
+    withL.sort((a, b) => score(a) - score(b));
     const it = withL[0];
     return { synced: it.syncedLyrics || '', plain: it.plainLyrics || '' };
   };

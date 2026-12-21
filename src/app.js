@@ -1124,7 +1124,7 @@
       <div class="hscroll">${most.slice(0, 10).map((t) => `<div class="circ-card" data-act="play-track" data-id="${t.id}" data-list="most"><div class="circ-art">${art(t)}<span class="ov">${ICON.play}</span></div><div class="circ-title">${esc(t.title)}</div><div class="circ-meta">${ICON.queue}<span>${playCount(t.id)}</span></div></div>`).join('')}</div>`;
     }
     if (feat.length) {
-      h += `<div class="sec-head"><h2>${L('مميزة')}</h2><button class="pill-btn" data-act="shuffle-list" data-list="featured">${ICON.shuffle} ${L('تبديل عشوائي')}</button></div>
+      h += `<div class="sec-head"><h2>${L('مميزة')}</h2><button class="home-shuffle-fab" data-act="shuffle-list" data-list="featured">${ICON.shuffle}<span>${L('تبديل عشوائي')}</span></button></div>
       <div class="rowlist two">${feat.slice(0, 6).map((t) => prow(t, 'featured')).join('')}</div>`;
     }
     return h;
@@ -1136,7 +1136,7 @@
       <h1>${L('الأغاني')} <span class="count" id="songsCount">${T.length}</span></h1>
       <div class="tools">
         <div class="search"><span>${ICON.search}</span><input id="songsSearch" placeholder="${L('بحث عن أغنية أو فنان…')}" value="${esc(S.songsQuery)}" /></div>
-        <button class="btn" data-act="shuffle-list" data-list="songs">${ICON.shuffle} ${L('تشغيل عشوائي')}</button>
+        <button class="home-shuffle-fab" data-act="shuffle-list" data-list="songs">${ICON.shuffle}<span>${L('تشغيل عشوائي')}</span></button>
         <select id="songsSort">${opts.map(([v, l]) => `<option value="${v}"${S.sort === v ? ' selected' : ''}>${L(l)}</option>`).join('')}</select>
       </div>
     </div>
@@ -1272,7 +1272,7 @@
       <div class="coll-sub">${c.sub ? esc(c.sub) + ' · ' : ''}${LF('الأغاني {n}', { n: c.tracks.length })}</div>
       <div class="coll-actions">
         <button class="btn primary" data-act="play-list" data-list="coll">${ICON.play} ${L('تشغيل')}</button>
-        <button class="btn" data-act="shuffle-list" data-list="coll">${ICON.shuffle} ${L('تبديل عشوائي')}</button>
+        <button class="home-shuffle-fab" data-act="shuffle-list" data-list="coll">${ICON.shuffle}<span>${L('تبديل عشوائي')}</span></button>
       </div>
     </div>
     <div class="tlist">${c.tracks.length
@@ -1922,7 +1922,8 @@
       const leading = raw.match(/^((?:\[\d{1,2}:\d{2}(?:\.\d{2,3})?\])+)(.*)$/);
       if (leading) {
         hasTime = true;
-        const text = leading[2].replace(/^\s+/, '');
+        // remove enhanced-LRC word timestamps like <00:12.34>
+        const text = leading[2].replace(/^\s+/, '').replace(/<\d{1,2}:\d{2}(?:\.\d{1,3})?>/g, '').replace(/\s{2,}/g, ' ').trim();
         for (const m of leading[1].matchAll(tsRe)) {
           const min = parseInt(m[1], 10);
           const sec = parseInt(m[2], 10);
@@ -2049,16 +2050,15 @@
       return;
     }
     const parsed = parseLyrics(text);
-    // Scale synced lyrics to match audio duration (helps slowed/sped-up versions)
+    // Trust the LRC timestamps as they are. Only compress when the lyrics clearly
+    // run past the end of the audio (lyrics for a longer version of the song).
     if (parsed.synced && t) {
       const dur = (audio.duration && isFinite(audio.duration) && audio.duration > 0) ? audio.duration : (t.duration || 0);
       const times = parsed.lines.filter((l) => l.time !== null).map((l) => l.time);
       const last = times.length ? Math.max.apply(null, times) : 0;
-      if (dur > 0 && last > 0) {
+      if (dur > 0 && last > dur + 0.25) {
         const ratio = dur / last;
-        if (ratio > 0.75 && ratio < 1.35 && Math.abs(ratio - 1) > 0.04) {
-          parsed.lines = parsed.lines.map((l) => (l.time === null ? l : Object.assign({}, l, { time: l.time * ratio })));
-        }
+        parsed.lines = parsed.lines.map((l) => (l.time === null ? l : Object.assign({}, l, { time: l.time * ratio })));
       }
     }
     if (!body) return;
@@ -2136,7 +2136,7 @@
     let idx = -1;
     for (let i = 0; i < S.lyricsLines.length; i++) {
       const l = S.lyricsLines[i];
-      if (l.time !== null && l.time <= t + 0.15) idx = i;
+      if (l.time !== null && l.time <= t + 0.06) idx = i;
     }
     if (idx === S.lyricsActiveIdx) {
       // still update highlight quickly but no scroll spam
@@ -2148,7 +2148,12 @@
       const el = body.querySelector(`.lrc-line[data-i="${idx}"]`);
       if (el) {
         el.classList.add('active');
-        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+        try {
+          const br = body.getBoundingClientRect();
+          const er = el.getBoundingClientRect();
+          const delta = (er.top - br.top) - (br.height - er.height) / 2;
+          body.scrollTo({ top: Math.max(0, body.scrollTop + delta), behavior: 'smooth' });
+        } catch (e) {}
       }
     }
   }

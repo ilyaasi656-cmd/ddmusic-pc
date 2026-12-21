@@ -1976,8 +1976,8 @@ select {
 .lyrics-body .lrc-line.active {
   color: #fff;
   font-weight: 700;
-  font-size: 30px;
   opacity: 1;
+  text-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
 }
 .lyrics-body .plain {
   white-space: pre-wrap;
@@ -2090,6 +2090,7 @@ select {
 .acc-btn.ghost { background: none; border-color: transparent; color: var(--muted); font-weight: 600; }
 .acc-btn.ghost:hover { background: rgba(255,255,255,0.07); color: #fff; }
 .acc-list { display: flex; flex-direction: column; gap: 3px; }
+.tools .home-shuffle-fab, .sec-head .home-shuffle-fab { margin: 0; }
 .acc-row {
   display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 7px;
   border-radius: 11px; background: none; border: 1px solid transparent; cursor: pointer;
