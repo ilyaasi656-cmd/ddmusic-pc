@@ -205,7 +205,7 @@ svg { width: 22px; height: 22px; fill: currentColor; display: block; }
   color: var(--muted);
 }
 
-.tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tools { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
 
 .btn {
   display: inline-flex;
