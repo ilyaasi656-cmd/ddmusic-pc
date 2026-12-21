@@ -189,7 +189,7 @@
   const byId = new Map();
   let problems = [];
   let featuredSeed = 0;
-  const CLOUD = { configured: false, url: '', user: null, syncing: false, progress: {}, lastSync: 0, message: '' };
+  const CLOUD = { configured: false, url: '', user: null, accounts: [], syncing: false, progress: {}, lastSync: 0, message: '' };
 
   let overlayOpen = false;
   let ovDrag = null;
@@ -1652,6 +1652,7 @@
 
 
     if (act === 'cloud-signin') {
+      const had = (CLOUD.accounts || []).length > 0;
       CLOUD.message = '';
       toast(L('جاري فتح المتصفح…'));
       const r = await api.cloudSignin();
@@ -1659,7 +1660,7 @@
       if (r && r.ok) {
         CLOUD.message = '';
         paintCloudCard();
-        toast(L('تم تسجيل الدخول'));
+        toast(had ? L('تمت إضافة الحساب') : L('تم تسجيل الدخول'));
         if (sheetType === 'account') renderSheet();
       } else {
         CLOUD.message = (r && r.error) || L('فشل تسجيل الدخول');
@@ -1668,10 +1669,19 @@
       }
       return;
     }
+    if (act === 'cloud-switch') {
+      const id = el.dataset.id || '';
+      if (!id || id === (CLOUD.user && CLOUD.user.id)) return;
+      const r = await api.cloudSwitch(id);
+      if (r && r.status) Object.assign(CLOUD, r.status);
+      paintCloudCard();
+      if (r && r.ok) toast(L('تم التبديل إلى هذا الحساب'));
+      return;
+    }
     if (act === 'cloud-signout') {
       const r = await api.cloudSignout();
       if (r && r.status) Object.assign(CLOUD, r.status);
-      paintCloudCard();
+      if (sheetType === 'account') renderSheet(); else paintCloudCard();
       toast(L('تم تسجيل الخروج'));
       return;
     }
@@ -3173,27 +3183,31 @@
   const GOOGLE_G = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 11.1H12v3.2h5.35c-.5 2.3-2.44 3.6-5.35 3.6a5.9 5.9 0 010-11.8c1.48 0 2.82.52 3.87 1.52l2.4-2.4A9.5 9.5 0 0012 2.5a9.5 9.5 0 100 19c5.5 0 9.1-3.87 9.1-9.3 0-.38-.04-.75-.1-1.1z"/></svg>';
   function cloudSheetHTML() {
     const c = CLOUD;
+    const accounts = c.accounts || [];
+    const rows = accounts.map((a) => {
+      const init = (a.name || a.email || 'G').trim().charAt(0).toUpperCase();
+      return `<button class="acc-row${a.active ? ' on' : ''}" data-act="cloud-switch" data-id="${esc(a.id)}" title="${esc(L('التبديل إلى هذا الحساب'))}">
+        <span class="cloud-avatar">${esc(init)}</span>
+        <span class="cloud-who"><b>${esc(a.name || a.email)}</b><small>${esc(a.email)}</small></span>
+        ${a.active ? `<span class="cloud-dot${c.syncing ? ' busy' : ''}"></span>` : ''}
+      </button>`;
+    }).join('');
     if (!c.user) {
       return `<div class="acc-side">
         <button class="acc-btn primary" data-act="cloud-signin">${GOOGLE_G}<span>${L('تسجيل الدخول بـ Google')}</span></button>
         ${c.message ? `<div class="cloud-msg">${esc(c.message)}</div>` : ''}
       </div>`;
     }
-    const email = c.user.email || '';
-    const initial = (c.user.name || email || 'G').trim().charAt(0).toUpperCase();
     const p = c.progress || {};
     const pct = p.total ? Math.min(100, Math.round((p.done / p.total) * 100)) : 0;
     const status = c.syncing ? (p.phase || L('جاري المزامنة…')) + (p.total ? ` (${p.done || 0}/${p.total})` : '') : (c.lastSync ? LF('آخر مزامنة: {t}', { t: new Date(c.lastSync).toLocaleString() }) : L('جاهز للمزامنة'));
     return `<div class="acc-side">
-      <div class="acc-who">
-        <span class="cloud-avatar">${esc(initial)}</span>
-        <div class="cloud-who"><b>${esc(c.user.name || email)}</b><small>${esc(email)}</small></div>
-        <span class="cloud-dot${c.syncing ? ' busy' : ''}"></span>
-      </div>
+      <div class="acc-list">${rows}</div>
       ${c.syncing ? `<div class="cloud-progress"><i style="width:${pct}%"></i></div>` : ''}
       <small class="acc-status">${esc(status)}</small>
       ${c.message ? `<div class="cloud-msg">${esc(c.message)}</div>` : ''}
-      <button class="acc-btn" data-act="cloud-signout" ${c.syncing ? 'disabled' : ''}>${L('تسجيل الخروج')}</button>
+      <button class="acc-btn" data-act="cloud-signin">${GOOGLE_G}<span>${L('إضافة حساب آخر')}</span></button>
+      <button class="acc-btn ghost" data-act="cloud-signout" ${c.syncing ? 'disabled' : ''}>${L('تسجيل الخروج')}</button>
     </div>`;
   }
   function paintCloudCard() {

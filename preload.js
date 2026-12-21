@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('api', {
   cloudStatus: () => ipcRenderer.invoke('cloud:status'),
   cloudSignin: () => ipcRenderer.invoke('cloud:signin'),
   cloudSignout: () => ipcRenderer.invoke('cloud:signout'),
+  cloudSwitch: (accountId) => ipcRenderer.invoke('cloud:switch', { accountId }),
   cloudSync: () => ipcRenderer.invoke('cloud:sync'),
   onCloudState: (cb) => ipcRenderer.on('cloud:state', (_e, d) => cb(d))
 });

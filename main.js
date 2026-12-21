@@ -1037,10 +1037,26 @@ let cloud = {};
 let cloudBusy = false;
 let cloudProgress = {};
 
+function cloudApplyActive() {
+  const list = cloud.accounts || (cloud.accounts = []);
+  let a = list.find((x) => x && x.user && (x.user.id || '') === cloud.activeId);
+  if (!a) a = list[0] || null;
+  cloud.activeId = a && a.user ? (a.user.id || '') : '';
+  cloud.session = a;
+}
 function loadCloud() {
   const c = loadJson(cloudPath(), {});
   cloud = c && typeof c === 'object' ? c : {};
-  if (!cloud.session) cloud.session = null;
+  if (!Array.isArray(cloud.accounts)) cloud.accounts = [];
+  if (cloud.session && cloud.session.user) {
+    // ترحيل جلسة واحدة قديمة إلى قائمة الحسابات
+    const id = cloud.session.user.id || '';
+    const i = cloud.accounts.findIndex((a) => a && a.user && (a.user.id || '') === id);
+    if (i >= 0) cloud.accounts[i] = cloud.session; else cloud.accounts.push(cloud.session);
+    cloud.activeId = id || cloud.activeId || '';
+  }
+  cloud.session = null;
+  cloudApplyActive();
 }
 function saveCloud() {
   try {
@@ -1061,9 +1077,13 @@ function cloudClientSecret() {
 }
 function cloudStatus() {
   const s = cloud.session;
+  const accounts = (cloud.accounts || [])
+    .filter((a) => a && a.user && a.user.email)
+    .map((a) => ({ id: a.user.id || '', email: a.user.email || '', name: a.user.name || '', active: !!s && a === s }));
   return {
     configured: !!cloudClientId(),
     user: s && s.user ? { id: s.user.id || s.user.sub || '', email: s.user.email || '', name: s.user.name || '' } : null,
+    accounts,
     syncing: cloudBusy,
     progress: cloudProgress,
     lastSync: cloud.lastSync || 0,
@@ -1092,20 +1112,29 @@ function decodeJwt(t) {
     return {};
   }
 }
-function cloudSetSession(j) {
+function cloudSetSession(j, makeActive) {
   if (!j || !j.access_token) return false;
   const prof = j.id_token ? decodeJwt(j.id_token) : {};
-  const old = cloud.session && cloud.session.user ? cloud.session.user : {};
-  cloud.session = {
+  const cur = cloud.session && cloud.session.user ? cloud.session : null;
+  const id = prof.sub || (cur && cur.user.id) || cloud.activeId || '';
+  if (!id) return false;
+  const list = cloud.accounts || (cloud.accounts = []);
+  let acc = list.find((a) => a && a.user && (a.user.id || '') === id);
+  const prev = acc || cur || {};
+  const next = {
     access_token: j.access_token,
-    refresh_token: j.refresh_token || (cloud.session && cloud.session.refresh_token) || '',
+    refresh_token: j.refresh_token || prev.refresh_token || '',
     expires_at: Date.now() + (Number(j.expires_in) || 3600) * 1000,
     user: {
-      id: prof.sub || old.id || '',
-      email: prof.email || old.email || '',
-      name: prof.name || old.name || ''
+      id,
+      email: prof.email || (prev.user && prev.user.email) || '',
+      name: prof.name || (prev.user && prev.user.name) || ''
     }
   };
+  if (acc) Object.assign(acc, next);
+  else { acc = next; list.push(acc); }
+  if (makeActive !== false) cloud.activeId = id;
+  cloudApplyActive();
   saveCloud();
   return true;
 }
@@ -1335,7 +1364,7 @@ ipcMain.handle('cloud:signin', async () => {
         page('تم تسجيل الدخول بنجاح');
         try {
           const j = await googleToken({ code, client_id: cid, client_secret: cloudClientSecret(), code_verifier: verifier, redirect_uri: redirectUri, grant_type: 'authorization_code' });
-          cloudSetSession(j);
+          cloudSetSession(j, true);
           finish({ ok: true, status: cloudStatus() });
         } catch (e) {
           finish({ ok: false, error: String((e && e.message) || e) });
@@ -1374,16 +1403,32 @@ ipcMain.handle('cloud:signin', async () => {
   });
 });
 ipcMain.handle('cloud:signout', async () => {
+  const cur = cloud.session;
   try {
-    if (cloud.session) {
-      const tok = cloud.session.refresh_token || cloud.session.access_token;
+    if (cur) {
+      const tok = cur.refresh_token || cur.access_token;
       if (tok) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(tok), { method: 'POST' }).catch(() => {});
     }
   } catch (e) {}
-  cloud.session = null;
+  if (cur) cloud.accounts = (cloud.accounts || []).filter((a) => a !== cur);
+  cloud.activeId = '';
   cloud.message = '';
+  cloudApplyActive();
   saveCloud();
   sendCloud();
+  return { ok: true, status: cloudStatus() };
+});
+ipcMain.handle('cloud:switch', async (_e, payload) => {
+  const id = String((payload && payload.accountId) || '').trim();
+  const acc = (cloud.accounts || []).find((a) => a && a.user && (a.user.id || '') === id);
+  if (!acc) return { ok: false, error: 'الحساب غير موجود' };
+  cloud.activeId = id;
+  cloud.message = '';
+  cloud.lastSync = 0;
+  cloudApplyActive();
+  saveCloud();
+  sendCloud();
+  cloudSync();
   return { ok: true, status: cloudStatus() };
 });
 ipcMain.handle('cloud:sync', async () => cloudSync());

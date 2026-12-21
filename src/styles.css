@@ -2086,5 +2086,20 @@ select {
 .acc-who .cloud-avatar { width: 36px; height: 36px; font-size: 15px; }
 .acc-who .cloud-who b { font-size: 13.5px; }
 .acc-who .cloud-who small { font-size: 11.5px; margin-top: 1px; }
+.acc-btn:disabled { opacity: 0.5; cursor: default; }
+.acc-btn.ghost { background: none; border-color: transparent; color: var(--muted); font-weight: 600; }
+.acc-btn.ghost:hover { background: rgba(255,255,255,0.07); color: #fff; }
+.acc-list { display: flex; flex-direction: column; gap: 3px; }
+.acc-row {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 7px;
+  border-radius: 11px; background: none; border: 1px solid transparent; cursor: pointer;
+  text-align: start; color: inherit;
+}
+.acc-row:hover { background: rgba(255,255,255,0.07); }
+.acc-row.on { background: rgba(255,255,255,0.09); border-color: rgba(255,255,255,0.13); }
+.acc-row .cloud-avatar { width: 32px; height: 32px; font-size: 13px; box-shadow: none; }
+.acc-row .cloud-who { text-align: start; }
+.acc-row .cloud-who b { font-size: 12.5px; }
+.acc-row .cloud-who small { font-size: 10.5px; margin-top: 1px; }
 .acc-status { display: block; font-size: 11.5px; color: var(--muted); }
 .acc-side .cloud-msg { margin-top: 0; }
