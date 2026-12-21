@@ -1984,6 +1984,10 @@
           <button class="pbtn main" data-act="ov-play" id="lyricsPlayBtn">${S.playing ? ICON.pause : ICON.play}</button>
           <button class="pbtn small" data-act="ov-next">${ICON.next}</button>
         </div>`;
+      const playBtn = $('#lyricsPlayBtn');
+      if (playBtn) playBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); togglePlay(); });
+      controls.querySelectorAll('[data-act="ov-prev"]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); prevTrack(); }));
+      controls.querySelectorAll('[data-act="ov-next"]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); nextTrack(); }));
       const sb = $('#lyricsSeek');
       if (sb) {
         let dragging = false;
