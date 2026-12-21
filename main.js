@@ -571,6 +571,8 @@ ipcMain.handle('audius:search', async (_e, q) => {
       else if (tl.includes(qn)) score += 30;
       else if (terms.length && terms.every((t) => hay.includes(t))) score += 15;
       if (terms.length && terms.every((t) => hay.includes(t))) score += 20;
+      const remixRe = /\b(remix|rmx|mix|mashup|bootleg|cover|rework|edit|flip|dj|club|sped\s*up|slowed|reverb|nightcore|instrumental|karaoke|version|live|remake|tiktok)\b/i;
+      if (remixRe.test(tl) && !remixRe.test(qn)) score -= 80;
       rows.push({ x, title, artist, score, pop: Number(x.play_count) || 0 });
     }
     rows.sort((a, b) => (b.score - a.score) || (b.pop - a.pop));
