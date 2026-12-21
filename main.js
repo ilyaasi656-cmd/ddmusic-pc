@@ -1028,6 +1028,280 @@ function createTray() {
   tray.on('double-click', () => showMainWindow());
 }
 
+/* ================= الحساب السحابي (Supabase) ================= */
+
+const CLOUD_BUCKET = 'benmusic';
+const cloudPath = () => userFile('ben-cloud.json');
+let cloud = {};
+let cloudBusy = false;
+let cloudProgress = {};
+
+function loadCloud() {
+  const c = loadJson(cloudPath(), {});
+  cloud = c && typeof c === 'object' ? c : {};
+  if (!cloud.session) cloud.session = null;
+}
+function saveCloud() {
+  try {
+    fs.writeFileSync(cloudPath(), JSON.stringify(cloud), { mode: 0o600 });
+  } catch (e) {}
+}
+function cloudCfg() {
+  const url = String(cloud.url || '').trim().replace(/\/+$/, '');
+  const key = String(cloud.key || '').trim();
+  if (!/^https?:\/\//i.test(url) || !key) return null;
+  return { url, key };
+}
+function cloudStatus() {
+  const cfg = cloudCfg();
+  const s = cloud.session;
+  return {
+    configured: !!cfg,
+    url: cfg ? cfg.url : '',
+    user: s && s.user ? { id: s.user.id, email: s.user.email || '' } : null,
+    syncing: cloudBusy,
+    progress: cloudProgress,
+    lastSync: cloud.lastSync || 0,
+    message: cloud.message || ''
+  };
+}
+function sendCloud() {
+  try { send('cloud:state', cloudStatus()); } catch (e) {}
+}
+function cloudEnc(p) {
+  return String(p).split('/').map((s) => encodeURIComponent(s)).join('/');
+}
+async function cloudAuth(pathname, body) {
+  const cfg = cloudCfg();
+  if (!cfg) throw new Error('cloud not configured');
+  const r = await fetch(cfg.url + pathname, {
+    method: 'POST',
+    headers: { apikey: cfg.key, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) {
+    const msg = (j && (j.msg || j.error_description || j.error || j.message)) || ('http ' + r.status);
+    throw new Error(msg);
+  }
+  return j || {};
+}
+function cloudSetSession(j) {
+  if (!j || !j.access_token) return false;
+  cloud.session = {
+    access_token: j.access_token,
+    refresh_token: j.refresh_token || '',
+    expires_at: Date.now() + (Number(j.expires_in) || 3600) * 1000,
+    user: {
+      id: (j.user && j.user.id) || '',
+      email: (j.user && j.user.email) || ''
+    }
+  };
+  saveCloud();
+  return true;
+}
+async function cloudRefresh() {
+  if (!cloud.session || !cloud.session.refresh_token) throw new Error('انتهت الجلسة');
+  const j = await cloudAuth('/auth/v1/token?grant_type=refresh_token', { refresh_token: cloud.session.refresh_token });
+  if (!cloudSetSession(j)) throw new Error('تعذر تجديد الجلسة');
+}
+async function cloudEnsure() {
+  if (!cloud.session) throw new Error('not signed in');
+  if (Date.now() > (cloud.session.expires_at || 0) - 60000) await cloudRefresh();
+}
+async function cloudUserFetch(pathname, opts) {
+  await cloudEnsure();
+  const cfg = cloudCfg();
+  const build = () => Object.assign({}, opts || {}, {
+    headers: Object.assign({}, (opts && opts.headers) || {}, {
+      apikey: cfg.key,
+      Authorization: 'Bearer ' + cloud.session.access_token
+    })
+  });
+  let r = await fetch(cfg.url + pathname, build());
+  if (r.status === 401 && cloud.session.refresh_token) {
+    try { if (r.body) r.body.cancel(); } catch (e) {}
+    await cloudRefresh();
+    r = await fetch(cfg.url + pathname, build());
+  }
+  return r;
+}
+async function cloudUpload(objectPath, body, contentType) {
+  return cloudUserFetch('/storage/v1/object/' + CLOUD_BUCKET + '/' + cloudEnc(objectPath), {
+    method: 'POST',
+    headers: { 'Content-Type': contentType || 'application/octet-stream', 'x-upsert': 'true' },
+    body
+  });
+}
+async function cloudSync() {
+  if (cloudBusy) return { ok: false, error: 'busy' };
+  if (!cloud.session) return { ok: false, error: 'not signed in' };
+  cloudBusy = true;
+  cloud.message = '';
+  cloudProgress = { phase: 'بدء المزامنة', done: 0, total: 0 };
+  sendCloud();
+  let uploaded = 0, downloaded = 0;
+  try {
+    await cloudEnsure();
+    const uid = cloud.session.user.id;
+    const manifestPath = uid + '/library.json';
+    let manifest = { v: 1, files: [] };
+    const mr = await cloudUserFetch('/storage/v1/object/' + CLOUD_BUCKET + '/' + cloudEnc(manifestPath));
+    if (mr.ok) {
+      try { manifest = await mr.json(); } catch (e) {}
+    }
+    if (!manifest || !Array.isArray(manifest.files)) manifest = { v: 1, files: [] };
+    const byName = new Map(manifest.files.map((f) => [String(f.name || '').toLowerCase(), f]));
+    const local = (tracks || []).filter((t) => t && t.path && fs.existsSync(t.path));
+    const localNames = new Set(local.map((t) => path.basename(t.path).toLowerCase()));
+    let changed = false;
+
+    for (let i = 0; i < local.length; i++) {
+      const t = local[i];
+      const name = path.basename(t.path);
+      const key = name.toLowerCase();
+      let size = 0;
+      try { size = fs.statSync(t.path).size; } catch (e) {}
+      const prev = byName.get(key);
+      if (prev && Number(prev.size) === size) continue;
+      cloudProgress = { phase: 'رفع الأغاني', done: i, total: local.length, file: name };
+      sendCloud();
+      try {
+        const buf = await fsp.readFile(t.path);
+        const ext = path.extname(name).toLowerCase();
+        const ct = ext === '.mp3' ? 'audio/mpeg' : (ext === '.m4a' || ext === '.mp4') ? 'audio/mp4' : ext === '.wav' ? 'audio/wav' : ext === '.flac' ? 'audio/flac' : (ext === '.ogg' || ext === '.oga' || ext === '.opus') ? 'audio/ogg' : 'application/octet-stream';
+        const r = await cloudUpload(uid + '/tracks/' + name, buf, ct);
+        if (!r.ok) {
+          const txt = await r.text().catch(() => '');
+          throw new Error('upload http ' + r.status + ' ' + txt.slice(0, 120));
+        }
+        const entry = { name, size, title: t.title || '', artist: t.artist || '', updatedAt: Date.now() };
+        byName.set(key, entry);
+        const at = manifest.files.findIndex((f) => String((f && f.name) || '').toLowerCase() === key);
+        if (at >= 0) manifest.files[at] = entry; else manifest.files.push(entry);
+        uploaded++;
+        changed = true;
+      } catch (e) {
+        cloud.message = 'تعذر رفع ' + name;
+      }
+    }
+
+    const dir = path.join(app.getPath('music'), 'Ben music');
+    const remote = manifest.files.filter((f) => f && f.name);
+    if (remote.some((f) => !localNames.has(String(f.name).toLowerCase()))) {
+      try { await fsp.mkdir(dir, { recursive: true }); } catch (e) {}
+    }
+    for (let i = 0; i < remote.length; i++) {
+      const f = remote[i];
+      const name = String(f.name);
+      const key = name.toLowerCase();
+      if (localNames.has(key)) continue;
+      const dest = path.join(dir, path.basename(name));
+      if (fs.existsSync(dest)) { localNames.add(key); continue; }
+      cloudProgress = { phase: 'تنزيل الأغاني', done: i, total: remote.length, file: name };
+      sendCloud();
+      try {
+        const r = await cloudUserFetch('/storage/v1/object/' + CLOUD_BUCKET + '/' + cloudEnc(uid + '/tracks/' + name));
+        if (!r.ok) throw new Error('download http ' + r.status);
+        const buf = Buffer.from(await r.arrayBuffer());
+        await fsp.writeFile(dest, buf);
+        localNames.add(key);
+        downloaded++;
+      } catch (e) {
+        cloud.message = 'تعذر تنزيل ' + name;
+      }
+    }
+
+    cloudProgress = { phase: 'حفظ المكتبة', done: 1, total: 1 };
+    sendCloud();
+    const up = await cloudUpload(manifestPath, Buffer.from(JSON.stringify(manifest)), 'application/json');
+    if (!up.ok) cloud.message = 'تعذر حفظ قائمة المكتبة السحابية';
+
+    if (downloaded > 0) {
+      const norm = path.resolve(dir);
+      if (!state.folders.some((f) => path.resolve(f).toLowerCase() === norm.toLowerCase())) {
+        state.folders.push(norm);
+        writeState();
+      }
+      try { await scanAll(); } catch (e) {}
+    }
+    cloud.lastSync = Date.now();
+    cloudProgress = {};
+    cloudBusy = false;
+    saveCloud();
+    sendCloud();
+    return { ok: true, uploaded, downloaded, message: cloud.message };
+  } catch (e) {
+    cloudBusy = false;
+    cloudProgress = {};
+    cloud.message = String((e && e.message) || e);
+    saveCloud();
+    sendCloud();
+    return { ok: false, error: cloud.message };
+  }
+}
+
+ipcMain.handle('cloud:status', async () => cloudStatus());
+ipcMain.handle('cloud:configure', async (_e, payload) => {
+  const url = String((payload && payload.url) || '').trim().replace(/\/+$/, '');
+  const key = String((payload && payload.key) || '').trim();
+  if (!/^https?:\/\//i.test(url) || !key) return { ok: false, error: 'invalid', status: cloudStatus() };
+  if (cloud.url !== url || cloud.key !== key) cloud.session = null;
+  cloud.url = url;
+  cloud.key = key;
+  saveCloud();
+  return { ok: true, status: cloudStatus() };
+});
+ipcMain.handle('cloud:signup', async (_e, payload) => {
+  try {
+    const email = String((payload && payload.email) || '').trim();
+    const password = String((payload && payload.password) || '');
+    if (!email || password.length < 6) return { ok: false, error: 'أدخل بريداً صحيحاً وكلمة سر من 6 أحرف على الأقل' };
+    const j = await cloudAuth('/auth/v1/signup', { email, password });
+    const has = cloudSetSession(j);
+    if (!has) return { ok: true, pending: true, status: cloudStatus(), message: 'تم إنشاء الحساب. افتح بريدك وأكد التسجيل ثم سجّل الدخول.' };
+    cloudSync();
+    return { ok: true, status: cloudStatus() };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
+  }
+});
+ipcMain.handle('cloud:signin', async (_e, payload) => {
+  try {
+    const email = String((payload && payload.email) || '').trim();
+    const password = String((payload && payload.password) || '');
+    if (!email || !password) return { ok: false, error: 'أدخل البريد وكلمة السر' };
+    const j = await cloudAuth('/auth/v1/token?grant_type=password', { email, password });
+    if (!cloudSetSession(j)) return { ok: false, error: 'بيانات الدخول غير صحيحة' };
+    cloudSync();
+    return { ok: true, status: cloudStatus() };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
+  }
+});
+ipcMain.handle('cloud:signout', async () => {
+  try {
+    if (cloud.session) {
+      const cfg = cloudCfg();
+      if (cfg && cloud.session.access_token) {
+        fetch(cfg.url + '/auth/v1/logout', { method: 'POST', headers: { apikey: cfg.key, Authorization: 'Bearer ' + cloud.session.access_token } }).catch(() => {});
+      }
+    }
+  } catch (e) {}
+  cloud.session = null;
+  cloud.message = '';
+  saveCloud();
+  sendCloud();
+  return { ok: true, status: cloudStatus() };
+});
+ipcMain.handle('cloud:sync', async () => cloudSync());
+ipcMain.handle('cloud:forget', async () => {
+  cloud = {};
+  saveCloud();
+  sendCloud();
+  return { ok: true, status: cloudStatus() };
+});
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -1048,6 +1322,7 @@ if (!gotLock) {
     } catch (e) {}
     loadState();
     loadCache();
+    loadCloud();
 
     // أول تشغيل: أضف مجلد الموسيقى في النظام إن وجد
     if (state._init) {

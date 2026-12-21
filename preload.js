@@ -31,5 +31,13 @@ contextBridge.exposeInMainWorld('api', {
   miniDragEnd: () => ipcRenderer.send('mini:dragEnd'),
   sendMiniState: (payload) => ipcRenderer.invoke('mini:state', payload),
   onMiniAction: (cb) => ipcRenderer.on('mini:action', (_e, d) => cb(d)),
-  onPlayerState: (cb) => ipcRenderer.on('player:state', (_e, d) => cb(d))
+  onPlayerState: (cb) => ipcRenderer.on('player:state', (_e, d) => cb(d)),
+  cloudStatus: () => ipcRenderer.invoke('cloud:status'),
+  cloudConfigure: (payload) => ipcRenderer.invoke('cloud:configure', payload),
+  cloudSignup: (payload) => ipcRenderer.invoke('cloud:signup', payload),
+  cloudSignin: (payload) => ipcRenderer.invoke('cloud:signin', payload),
+  cloudSignout: () => ipcRenderer.invoke('cloud:signout'),
+  cloudSync: () => ipcRenderer.invoke('cloud:sync'),
+  cloudForget: () => ipcRenderer.invoke('cloud:forget'),
+  onCloudState: (cb) => ipcRenderer.on('cloud:state', (_e, d) => cb(d))
 });

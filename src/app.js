@@ -112,6 +112,7 @@
     volOff: P('M16.5 12A4.5 4.5 0 0014 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0021 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 003.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z'),
     sort: P('M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z'),
     person: P('M12 12a4 4 0 100-8 4 4 0 000 8zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'),
+    cloud: P('M19.35 10.04A7.49 7.49 0 0012 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 000 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z'),
     album: P('M12 14a2 2 0 100-4 2 2 0 000 4zm0-12a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16z'),
     replay10: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/><text x="11.4" y="15.6" text-anchor="middle" font-size="6.2" font-weight="700" fill="currentColor" font-family="Segoe UI, Arial, sans-serif">10</text></svg>',
     fwd10: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"/><text x="12.6" y="15.6" text-anchor="middle" font-size="6.2" font-weight="700" fill="currentColor" font-family="Segoe UI, Arial, sans-serif">10</text></svg>',
@@ -188,6 +189,8 @@
   const byId = new Map();
   let problems = [];
   let featuredSeed = 0;
+  const CLOUD = { configured: false, url: '', user: null, syncing: false, progress: {}, lastSync: 0, message: '' };
+  const CLOUD_SQL = `insert into storage.buckets (id, name, public) values ('benmusic', 'benmusic', false) on conflict (id) do nothing;\ncreate policy "benmusic own files" on storage.objects for all to authenticated\n  using (bucket_id = 'benmusic' and (storage.foldername(name))[1] = auth.uid()::text)\n  with check (bucket_id = 'benmusic' and (storage.foldername(name))[1] = auth.uid()::text);`;
   let overlayOpen = false;
   let ovDrag = null;
   let vizRaf = null;
@@ -1647,6 +1650,75 @@
     if (!el) return;
     const act = el.dataset.act;
 
+    if (act === 'cloud-save') {
+      const url = ($('#cloudUrl') || {}).value || '';
+      const key = ($('#cloudKey') || {}).value || '';
+      if (!/^https?:\/\//i.test(url.trim()) || !key.trim()) return toast(L('أدخل رابط المشروع والمفتاح'));
+      const r = await api.cloudConfigure({ url, key });
+      if (r && r.status) Object.assign(CLOUD, r.status);
+      paintCloudCard();
+      if (r && r.ok) toast(L('تم ربط الحساب السحابي'));
+      else toast(L('بيانات غير صحيحة'));
+      return;
+    }
+    if (act === 'cloud-forget') {
+      const r = await api.cloudForget();
+      if (r && r.status) Object.assign(CLOUD, r.status);
+      paintCloudCard();
+      return;
+    }
+    if (act === 'cloud-signin' || act === 'cloud-signup') {
+      const email = ($('#cloudEmail') || {}).value || '';
+      const password = ($('#cloudPass') || {}).value || '';
+      if (!email.trim() || !password) return toast(L('أدخل البريد وكلمة السر'));
+      if (act === 'cloud-signup' && password.length < 6) return toast(L('كلمة السر 6 أحرف على الأقل'));
+      toast(act === 'cloud-signup' ? L('جاري إنشاء الحساب…') : L('جاري تسجيل الدخول…'));
+      const r = act === 'cloud-signup' ? await api.cloudSignup({ email, password }) : await api.cloudSignin({ email, password });
+      if (r && r.status) Object.assign(CLOUD, r.status);
+      if (r && r.ok && r.pending) {
+        CLOUD.message = r.message || '';
+        paintCloudCard();
+        toast(CLOUD.message);
+        return;
+      }
+      if (r && r.ok) {
+        CLOUD.message = '';
+        paintCloudCard();
+        toast(L('تم تسجيل الدخول'));
+      } else {
+        CLOUD.message = (r && r.error) || L('فشل تسجيل الدخول');
+        paintCloudCard();
+        toast(CLOUD.message);
+      }
+      return;
+    }
+    if (act === 'cloud-sync') {
+      toast(L('جاري المزامنة…'));
+      const r = await api.cloudSync();
+      const s = await api.cloudStatus();
+      if (s) Object.assign(CLOUD, s);
+      paintCloudCard();
+      if (r && r.ok) toast(LF('تمت المزامنة: رفع {u} وتنزيل {d}', { u: r.uploaded || 0, d: r.downloaded || 0 }));
+      else toast((r && r.error) || L('فشلت المزامنة'));
+      return;
+    }
+    if (act === 'cloud-signout') {
+      const r = await api.cloudSignout();
+      if (r && r.status) Object.assign(CLOUD, r.status);
+      paintCloudCard();
+      toast(L('تم تسجيل الخروج'));
+      return;
+    }
+    if (act === 'cloud-copy-sql') {
+      try {
+        await navigator.clipboard.writeText(CLOUD_SQL);
+        toast(L('تم نسخ الكود'));
+      } catch (e) {
+        toast(L('تعذر النسخ'));
+      }
+      return;
+    }
+
     if (act === 'go-home') return setView({ name: 'home' });
     if (act === 'tab') return setView({ name: el.dataset.tab });
     if (act === 'back') {
@@ -2124,6 +2196,8 @@
     $('#searchBtn').innerHTML = ICON.search;
     $('#nowBtn').innerHTML = ICON.queue;
     $('#settingsBtn').innerHTML = ICON.gear;
+    const accBtn = $('#accountBtn');
+    if (accBtn) accBtn.innerHTML = ICON.person;
     $('#miniBtn').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14v10H5zM8 10h8v4H8z" fill="currentColor"/></svg>';
     $('#plArt').innerHTML = `<span class="art ph">${ICON.note}</span>`;
 
@@ -2173,6 +2247,8 @@
       });
     }
     $('#settingsBtn').addEventListener('click', () => openSettings());
+    const accBtn2 = $('#accountBtn');
+    if (accBtn2) accBtn2.addEventListener('click', () => openSettings());
     const lb = $('#lyricsBtn'); if (lb) lb.addEventListener('click', () => openLyrics());
     const lcb = $('#lyricsCloseBtn'); if (lcb) lcb.addEventListener('click', () => closeLyrics());
     const lback = $('#lyricsBack'); if (lback) lback.addEventListener('click', (e) => { if (e.target === lback) closeLyrics(); });
@@ -3134,11 +3210,81 @@
 
   /* ================= صفحة الإعدادات ================= */
 
+  function cloudCardHTML() {
+    const c = CLOUD;
+    const wrap = (inner) => `<div class="cloud-card">${inner}</div>`;
+    if (!c.configured) {
+      return wrap(`
+        <div class="cloud-head"><span class="cloud-ic">${ICON.cloud}</span><div><b>${L('احفظ أغانيك في حسابك')}</b><small>${L('اربط حسابك السحابي لتُرفع أغانيك وتظهر على أي جهاز تسجّل منه.')}</small></div></div>
+        <div class="cloud-form">
+          <label>${L('رابط المشروع (Project URL)')}<input type="text" id="cloudUrl" placeholder="https://xxxx.supabase.co" dir="ltr" value="${esc(c.url || '')}" /></label>
+          <label>${L('المفتاح العام (anon key)')}<input type="password" id="cloudKey" placeholder="eyJhbGciOi..." dir="ltr" /></label>
+          <button class="cloud-btn primary" data-act="cloud-save">${L('ربط الحساب')}</button>
+        </div>
+        <div class="cloud-help">
+          <b>${L('كيف أحصل عليهما؟')}</b>
+          <ol>
+            <li>${L('أنشئ مشروعاً مجانياً في supabase.com.')}</li>
+            <li>${L('من Project Settings ثم API انسخ Project URL و anon public key.')}</li>
+            <li>${L('من SQL Editor نفّذ الكود التالي مرة واحدة لإنشاء مساحة الملفات:')}</li>
+          </ol>
+          <div class="cloud-sql"><code>${esc(CLOUD_SQL)}</code><button class="cloud-mini" data-act="cloud-copy-sql">${L('نسخ')}</button></div>
+        </div>`);
+    }
+    if (!c.user) {
+      return wrap(`
+        <div class="cloud-head"><span class="cloud-ic">${ICON.cloud}</span><div><b>${L('تسجيل الدخول')}</b><small>${L('ادخل بحسابك أو أنشئ حساباً جديداً.')}</small></div></div>
+        <div class="cloud-form">
+          <label>${L('البريد الإلكتروني')}<input type="email" id="cloudEmail" placeholder="you@example.com" dir="ltr" autocomplete="email" /></label>
+          <label>${L('كلمة السر')}<input type="password" id="cloudPass" placeholder="••••••••" dir="ltr" autocomplete="current-password" /></label>
+          <div class="cloud-actions">
+            <button class="cloud-btn primary" data-act="cloud-signin">${L('دخول')}</button>
+            <button class="cloud-btn" data-act="cloud-signup">${L('إنشاء حساب')}</button>
+          </div>
+        </div>
+        ${c.message ? `<div class="cloud-msg">${esc(c.message)}</div>` : ''}
+        <button class="cloud-link" data-act="cloud-forget">${L('تغيير إعدادات الاتصال')}</button>`);
+    }
+    const email = c.user.email || '';
+    const initial = (email || 'B').trim().charAt(0).toUpperCase();
+    const p = c.progress || {};
+    const pct = p.total ? Math.min(100, Math.round((p.done / p.total) * 100)) : 0;
+    const status = c.syncing ? (p.phase || L('جاري المزامنة…')) + (p.total ? ` (${p.done || 0}/${p.total})` : '') : (c.lastSync ? LF('آخر مزامنة: {t}', { t: new Date(c.lastSync).toLocaleString() }) : L('جاهز للمزامنة'));
+    return wrap(`
+      <div class="cloud-account">
+        <span class="cloud-avatar">${esc(initial)}</span>
+        <div class="cloud-who"><b>${esc(email)}</b><small>${esc(status)}</small></div>
+        <span class="cloud-dot${c.syncing ? ' busy' : ''}"></span>
+      </div>
+      ${c.syncing ? `<div class="cloud-progress"><i style="width:${pct}%"></i></div>${p.file ? `<small class="cloud-file">${esc(p.file)}</small>` : ''}` : ''}
+      ${c.message ? `<div class="cloud-msg">${esc(c.message)}</div>` : ''}
+      <div class="cloud-actions">
+        <button class="cloud-btn primary" data-act="cloud-sync" ${c.syncing ? 'disabled' : ''}>${ICON.scan}<span>${L('مزامنة الآن')}</span></button>
+        <button class="cloud-btn" data-act="cloud-signout" ${c.syncing ? 'disabled' : ''}>${L('تسجيل الخروج')}</button>
+      </div>`);
+  }
+  function paintCloudCard() {
+    const host = $('#cloudCard');
+    if (host) host.innerHTML = cloudCardHTML();
+    const btn = $('#accountBtn');
+    if (btn) btn.classList.toggle('on', !!CLOUD.user);
+  }
+  async function refreshCloud() {
+    try {
+      const s = await api.cloudStatus();
+      if (s) Object.assign(CLOUD, s);
+    } catch (e) {}
+    paintCloudCard();
+  }
+
   function viewSettings() {
     const s = ST.settings;
     const row = (act, icon, title, sub, extra, attrs) => `<button class="set-row" data-act="${act}" ${attrs || ''}><span class="sic">${icon}</span><span class="stxt"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${extra || ''}</button>`;
     const langLabel = s.lang === 'en' ? 'English' : 'العربية';
     return `<div class="set-page-head"><button class="back-btn" data-act="back" style="margin:0">${ICON.chev} ${L('رجوع')}</button><h1>${L('الإعدادات')}</h1></div>
+      <div class="set-group"><h3>${L('الحساب والسحابة')}</h3>
+        <div id="cloudCard">${cloudCardHTML()}</div>
+      </div>
       <div class="set-group"><h3>${L('عام')}</h3>
         ${row('open-sheet', ICON.globe, L('لغة التطبيق'), L('اختر لغة واجهة التطبيق'), `<span class="sval">${langLabel}</span>`, 'data-sheet="language"')}
         ${row('open-sheet', ICON.hanger, L('سمات المظهر'), L('تخصيص مظهر مشغل الموسيقى'), `<span class="sval">${themeName(s.theme)}</span>`, 'data-sheet="theme"')}
@@ -3261,6 +3407,15 @@
       paintScan();
     });
     api.onLibrary((data) => onLibrary(data));
+    if (api.onCloudState) {
+      api.onCloudState((s) => {
+        if (!s) return;
+        const wasSyncing = CLOUD.syncing;
+        Object.assign(CLOUD, s);
+        paintCloudCard();
+        if (wasSyncing && !s.syncing && s.lastSync) toast(L('تمت المزامنة'));
+      });
+    }
 
     let res = null;
     try {
@@ -3284,6 +3439,7 @@
     paintScan();
 
     if (res.tracks && res.tracks.length) onLibrary({ tracks: res.tracks, problems: [] });
+    refreshCloud();
   }
 
   init();
