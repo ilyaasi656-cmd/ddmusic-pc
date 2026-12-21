@@ -232,7 +232,7 @@ async function readMeta(file) {
     return null;
   }
   const cached = cache[file];
-  if (cached && cached.mtimeMs === st.mtimeMs && cached.size === st.size && cached.meta) {
+  if (cached && cached.mtimeMs === st.mtimeMs && cached.size === st.size && cached.meta && cached.v === 2) {
     return cached;
   }
 
@@ -290,7 +290,7 @@ async function readMeta(file) {
 
   meta.title = cleanTitle(meta.title);
   meta.artist = cleanArtist(meta.artist);
-  const entry = { mtimeMs: st.mtimeMs, size: st.size, meta, broken };
+  const entry = { mtimeMs: st.mtimeMs, size: st.size, meta, broken, v: 2 };
   cache[file] = entry;
   return entry;
 }
@@ -409,15 +409,35 @@ function createWindow() {
 
 ipcMain.handle('lyrics:fetch', async (_e, payload) => {
   const p = payload || {};
-  const clean = (s) => String(s || '').replace(/\s*[\(\[][^(\[]*(official|lyrics|audio|video|mp3|pm|slowed|sped|music video|visualizer|clip|hd|4k)[^(\[]*[\)\]]/gi, '').replace(/\s*feat\.?[^,]*/gi, '').trim();
-  const rawTitle = clean(p.title);
-  const artist = String(p.artist || '').trim();
+  const cleanTitleStr = (s) => {
+    let t = String(s || '');
+    t = t.replace(/^AudioCutter[_\s-]*/i, '');
+    t = t.replace(/[_\s-]+\d{6,}$/g, '');
+    t = t.replace(/\s*[\(\[][^(\[]*(official|lyrics|audio|video|mp3|pm|slowed|sped|music video|visualizer|clip|hd|4k)[^(\[]*[\)\]]/gi, '');
+    t = t.replace(/\s*[\(\[][^)\]]*\d{6,}[^)\]]*[\)\]]/g, '');
+    t = t.replace(/[_]+/g, ' ');
+    t = t.replace(/\s{2,}/g, ' ').trim();
+    t = t.replace(/[\s._-]+$/g, '').trim();
+    return t;
+  };
+  const clean = (s) => cleanTitleStr(s).replace(/\s*feat\.?[^,]*/gi, '').trim();
+  let rawTitle = clean(p.title);
+  let artist = String(p.artist || '').trim();
+  // Parse 'Artist - Title' from title if artist missing
+  if (!artist && rawTitle.includes(' - ')) {
+    const parts = rawTitle.split(' - ');
+    if (parts.length >= 2) {
+      artist = parts[0].trim();
+      rawTitle = parts.slice(1).join(' - ').trim();
+    }
+  }
   const goodArtist = /unknown|غير معروف|various|artist/i.test(artist) ? '' : artist;
   // Candidate titles
   const titles = Array.from(new Set([
     rawTitle,
     rawTitle.replace(/\s*-\s*.*/, '').trim(),
-    rawTitle.replace(/\s*\(.*/, '').trim()
+    rawTitle.replace(/\s*\(.*/, '').trim(),
+    clean(p.title)
   ].filter(Boolean)));
   const ctrl = new AbortController();
   const to = setTimeout(() => ctrl.abort(), 12000);

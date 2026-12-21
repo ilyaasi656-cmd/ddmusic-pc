@@ -1801,41 +1801,36 @@
     const lines = String(text || '').split(/\r?\n/);
     const out = [];
     let hasTime = false;
-    const re = /^\[(\d{1,2}):(\d{2})(?:\.(\d{2,3}))?\]\s*(.*)$/;
+    // offset tag in LRC: [offset:+500] or [offset:-500] (ms)
+    let offsetSec = 0;
     for (const raw of lines) {
-      const m = raw.match(re);
-      if (m) {
+      const om = raw.match(/^\[offset:([+-]?\d+)\]/i);
+      if (om) { offsetSec = (parseInt(om[1], 10) || 0) / 1000; continue; }
+    }
+    const tsRe = /\[(\d{1,2}):(\d{2})(?:\.(\d{2,3}))?\]/g;
+    const stripRe = /^\[(\d{1,2}):(\d{2})(?:\.(\d{2,3}))?\]\s*/;
+    for (const raw of lines) {
+      const matches = [...raw.matchAll(tsRe)];
+      // only treat as timestamp line if timestamps at very start
+      const leading = raw.match(/^((?:\[\d{1,2}:\d{2}(?:\.\d{2,3})?\])+)(.*)$/);
+      if (leading) {
         hasTime = true;
-        const min = parseInt(m[1], 10);
-        const sec = parseInt(m[2], 10);
-        const frac = m[3] ? parseInt(m[3].padEnd(3, '0'), 10) / 1000 : 0;
-        out.push({ time: min * 60 + sec + frac, text: m[4] });
+        const text = leading[2].replace(/^\s+/, '');
+        for (const m of leading[1].matchAll(tsRe)) {
+          const min = parseInt(m[1], 10);
+          const sec = parseInt(m[2], 10);
+          const frac = m[3] ? parseInt(m[3].padEnd(3, '0'), 10) / 1000 : 0;
+          out.push({ time: Math.max(0, min * 60 + sec + frac + offsetSec), text });
+        }
       } else if (raw.trim() !== '') {
         out.push({ time: null, text: raw });
       }
     }
-    if (hasTime) return { synced: true, lines: out };
-    return { synced: false, lines: lines.filter((l) => l.trim() !== '') };
-  }
-
-  function parseLyrics(text) {
-    const lines = String(text || '').split(/\r?\n/);
-    const out = [];
-    let hasTime = false;
-    const re = /^\[(\d{1,2}):(\d{2})(?:\.(\d{2,3}))?\]\s*(.*)$/;
-    for (const raw of lines) {
-      const m = raw.match(re);
-      if (m) {
-        hasTime = true;
-        const min = parseInt(m[1], 10);
-        const sec = parseInt(m[2], 10);
-        const frac = m[3] ? parseInt(m[3].padEnd(3, '0'), 10) / 1000 : 0;
-        out.push({ time: min * 60 + sec + frac, text: m[4] });
-      } else if (raw.trim() !== '') {
-        out.push({ time: null, text: raw });
-      }
+    if (hasTime) {
+      // sort by time to be safe
+      out.sort((a, b) => (a.time === null ? 1 : b.time === null ? -1 : a.time - b.time));
+      return { synced: true, lines: out };
     }
-    if (hasTime) return { synced: true, lines: out };
     return { synced: false, lines: out };
   }
 
@@ -1929,7 +1924,7 @@
     let idx = -1;
     for (let i = 0; i < S.lyricsLines.length; i++) {
       const l = S.lyricsLines[i];
-      if (l.time !== null && l.time <= t + 0.5) idx = i;
+      if (l.time !== null && l.time <= t + 0.15) idx = i;
     }
     if (idx === S.lyricsActiveIdx) {
       // still update highlight quickly but no scroll spam
