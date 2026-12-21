@@ -1915,17 +1915,81 @@
     }
     S.lyricsActiveIdx = -1;
     syncLyrics();
+    const controls = $('#lyricsControls');
+    if (controls) {
+      controls.innerHTML =
+        `<div class="lyrics-progress" dir="ltr">
+          <span id="lyricsCur">0:00</span>
+          <div class="bar" id="lyricsSeek"><i id="lyricsSeekFill"></i></div>
+          <span id="lyricsDur">0:00</span>
+        </div>
+        <div class="lyrics-btns">
+          <button class="pbtn small" data-act="ov-prev">${ICON.prev}</button>
+          <button class="pbtn main" data-act="ov-play" id="lyricsPlayBtn">${S.playing ? ICON.pause : ICON.play}</button>
+          <button class="pbtn small" data-act="ov-next">${ICON.next}</button>
+        </div>`;
+      const sb = $('#lyricsSeek');
+      if (sb) {
+        let dragging = false;
+        const start = (e) => { if (e.button !== 0) return; dragging = true; seekAt(sb, e.clientX); };
+        const move = (e) => { if (dragging) seekAt(sb, e.clientX); };
+        const end = () => { dragging = false; };
+        sb.addEventListener('mousedown', start);
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', end);
+      }
+    }
+    // drag-to-close from top
+    if (back && !back._lyricsDragBound) {
+      back._lyricsDragBound = true;
+      let drag = null;
+      back.addEventListener('mousedown', (e) => {
+        if (back.hidden) return;
+        if (e.target.closest('button, input, .lyrics-body, .bar, .lyrics-controls')) return;
+        if (e.clientY > 140) return;
+        drag = { startY: e.clientY, dragging: true };
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!drag || !drag.dragging) return;
+        const dy = e.clientY - drag.startY;
+        if (dy > 0) {
+          back.style.transform = 'translateY(' + dy + 'px)';
+          back.style.opacity = Math.max(0.4, 1 - dy / 420);
+        }
+      });
+      window.addEventListener('mouseup', (e) => {
+        if (!drag || !drag.dragging) return;
+        const dy = e.clientY - drag.startY;
+        back.style.transform = '';
+        back.style.opacity = '';
+        drag.dragging = false;
+        if (dy > 90) closeLyrics();
+        drag = null;
+      });
+    }
     if (S.lyricsRaf) cancelAnimationFrame(S.lyricsRaf);
-    const loop = () => { syncLyrics(); S.lyricsRaf = requestAnimationFrame(loop); };
+    const loop = () => { syncLyrics(); updateLyricsProgress(); S.lyricsRaf = requestAnimationFrame(loop); };
     S.lyricsRaf = requestAnimationFrame(loop);
+    updateLyricsProgress();
   }
 
   function closeLyrics() {
     const back = $('#lyricsBack');
-    if (back) back.hidden = true;
+    if (back) { back.hidden = true; back.style.transform = ''; back.style.opacity = ''; }
     if (S.lyricsRaf) { cancelAnimationFrame(S.lyricsRaf); S.lyricsRaf = 0; }
   }
 
+  function updateLyricsProgress() {
+    const fill = $('#lyricsSeekFill');
+    if (fill) {
+      const d = (audio.duration && isFinite(audio.duration)) ? audio.duration : 0;
+      const c = audio.currentTime || 0;
+      fill.style.width = (d > 0 ? (c / d * 100) : 0) + '%';
+    }
+    const cur = $('#lyricsCur'); if (cur) cur.textContent = fmt(audio.currentTime || 0);
+    const dur = $('#lyricsDur'); if (dur) dur.textContent = fmt((audio.duration && isFinite(audio.duration)) ? audio.duration : 0);
+    const pb = $('#lyricsPlayBtn'); if (pb) pb.innerHTML = S.playing ? ICON.pause : ICON.play;
+  }
   function syncLyrics() {
     if (!S.lyricsIsSynced) return;
     const back = $('#lyricsBack');
