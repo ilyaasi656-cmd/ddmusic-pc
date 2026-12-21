@@ -25,6 +25,25 @@
   $('#nextBtn').addEventListener('click', () => api.miniAction('nextTrack'));
   $('#closeBtn').addEventListener('click', () => api.closeMini());
 
+  const bar = document.querySelector('.bar');
+  let dragging = false;
+  if (bar) {
+    bar.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('button')) return;
+      dragging = true;
+      api.miniDragStart(e.screenX, e.screenY);
+      e.preventDefault();
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      api.miniDragMove(e.screenX, e.screenY);
+    });
+    document.addEventListener('mouseup', () => {
+      if (dragging) { dragging = false; api.miniDragEnd(); }
+    });
+  }
+
   api.onPlayerState((p) => update(p));
   // request initial
 })();
