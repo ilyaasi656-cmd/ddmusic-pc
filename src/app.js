@@ -451,6 +451,7 @@
     const t = byId.get(id);
     if (!t) return;
     S.current = id;
+    if (t.url && /^https?:/i.test(t.url)) audio.crossOrigin = 'anonymous'; else audio.crossOrigin = null;
     audio.src = t.url;
     audio.volume = ST.settings.volume;
     audio.playbackRate = ST.settings.speed || 1;
@@ -3179,6 +3180,7 @@
       S.current = t.id;
       S.queue = [t.id];
       S.qIndex = 0;
+      if (t.url && /^https?:/i.test(t.url)) audio.crossOrigin = 'anonymous'; else audio.crossOrigin = null;
       audio.src = t.url;
       audio.volume = ST.settings.volume;
       updateMediaSession(t);

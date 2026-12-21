@@ -537,18 +537,40 @@ ipcMain.handle('audius:search', async (_e, q) => {
     const url = 'https://api.audius.co/v1/tracks/search?query=' + encodeURIComponent(q || '') + '&app_name=benmusic&limit=20';
     const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
     const j = await r.json();
+    const terms = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const seen = new Set();
     const out = [];
     for (const x of (j && j.data ? j.data : [])) {
+      const title = String(x.title || '');
+      const artist = String((x.user && x.user.name) || '');
+      const hay = (title + ' ' + artist).toLowerCase();
+      if (terms.length && !terms.every((t) => hay.includes(t))) continue;
+      const key = (title + '|' + artist).toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
       const stream = 'https://api.audius.co/v1/tracks/' + x.track_id + '/stream?app_name=benmusic';
       out.push({
         id: 'au_' + x.track_id,
-        title: x.title,
-        artist: x.user && x.user.name,
+        title,
+        artist,
         album: '',
         cover: x.artwork && (x.artwork['480x480'] || x.artwork['150x150']),
         stream,
         duration: x.duration
       });
+      if (out.length >= 15) break;
+    }
+    if (out.length === 0) {
+      for (const x of (j && j.data ? j.data : [])) {
+        const title = String(x.title || '');
+        const artist = String((x.user && x.user.name) || '');
+        const key = (title + '|' + artist).toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const stream = 'https://api.audius.co/v1/tracks/' + x.track_id + '/stream?app_name=benmusic';
+        out.push({ id: 'au_' + x.track_id, title, artist, album: '', cover: x.artwork && (x.artwork['480x480'] || x.artwork['150x150']), stream, duration: x.duration });
+        if (out.length >= 15) break;
+      }
     }
     return out;
   } catch (e) {
