@@ -1,6 +1,6 @@
 // Ben music — العملية الرئيسية: فحص المجلدات، قراءة بيانات الأغاني، حفظ الحالة.
 
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, Tray, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, Tray, nativeImage, protocol } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
@@ -12,6 +12,12 @@ const { pathToFileURL } = require('node:url');
 
 // لا تحفظ أغاني الإنترنت في كاش الجهاز إلا عند الضغط على زر التنزيل.
 app.commandLine.appendSwitch('disable-http-cache');
+
+// بروتوكول محلي آمن لبث أغاني يوتيوب بدون كاش.
+protocol.registerSchemesAsPrivileged([{
+  scheme: 'benmedia',
+  privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true }
+}]);
 
 const AUDIO_EXT = new Set([
   '.mp3', '.m4a', '.aac', '.flac', '.wav', '.ogg', '.oga', '.opus',
@@ -667,7 +673,7 @@ ipcMain.handle('ytm:search', async (_e, q) => {
       album: '',
       cover: thumbs(r.e),
       duration: Number(r.e.duration) || 0,
-      stream: 'http://127.0.0.1:' + ytProxyPort + '/yt/' + r.e.id,
+      stream: 'benmedia://yt/' + r.e.id,
       plays: r.pop
     }));
   } catch (e) {
@@ -1037,6 +1043,35 @@ if (!gotLock) {
     }
 
     await startYtProxy();
+    try {
+      protocol.handle('benmedia', async (request) => {
+        const cors = {
+          'access-control-allow-origin': '*',
+          'access-control-expose-headers': 'Content-Range, Content-Length, Accept-Ranges',
+          'cache-control': 'no-store'
+        };
+        try {
+          const u = new URL(request.url);
+          const parts = u.pathname.split('/').filter(Boolean);
+          const id = (u.hostname === 'yt' ? parts[0] : parts[1]) || parts[0] || '';
+          if (!/^[A-Za-z0-9_-]{6,20}$/.test(id)) return new Response('bad id', { status: 400, headers: cors });
+          const up = await ytResolve(id);
+          const headers = {};
+          const range = request.headers.get('range');
+          if (range) headers.range = range;
+          const r = await fetch(up, { headers, redirect: 'follow' });
+          const out = Object.assign({}, cors, {
+            'content-type': r.headers.get('content-type') || 'audio/mp4',
+            'accept-ranges': 'bytes'
+          });
+          const cl = r.headers.get('content-length'); if (cl) out['content-length'] = cl;
+          const cr = r.headers.get('content-range'); if (cr) out['content-range'] = cr;
+          return new Response(r.body, { status: r.status, headers: out });
+        } catch (e) {
+          return new Response('stream error', { status: 502, headers: cors });
+        }
+      });
+    } catch (e) {}
     createWindow();
     scanAll();
     createTray();
