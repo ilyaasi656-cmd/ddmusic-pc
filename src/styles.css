@@ -1872,7 +1872,7 @@ select {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 60;
+  z-index: 100;
   transition: background 0.4s;
 }
 .lyrics-back[hidden] { display: none; }
