@@ -409,31 +409,51 @@ function createWindow() {
 
 ipcMain.handle('lyrics:fetch', async (_e, payload) => {
   const p = payload || {};
+  const ctrl = new AbortController();
+  const to = setTimeout(() => ctrl.abort(), 8000);
   try {
-    const ctrl = new AbortController();
-    const to = setTimeout(() => ctrl.abort(), 8000);
     const params = new URLSearchParams();
     if (p.artist) params.set('artist_name', p.artist);
     if (p.title) params.set('track_name', p.title);
     if (p.album) params.set('album_name', p.album);
     if (p.duration) params.set('duration', String(p.duration));
     let res = await fetch('https://lrclib.net/api/get?' + params.toString(), { signal: ctrl.signal });
-    if (!res.ok) {
+    if (res.ok) {
+      const data = await res.json();
+      if (data && (data.syncedLyrics || data.plainLyrics)) {
+        clearTimeout(to);
+        return { synced: data.syncedLyrics || '', plain: data.plainLyrics || '' };
+      }
+    } else {
       const sp = new URLSearchParams();
       if (p.artist) sp.set('artist_name', p.artist);
       if (p.title) sp.set('track_name', p.title);
       res = await fetch('https://lrclib.net/api/search?' + sp.toString(), { signal: ctrl.signal });
-      if (!res.ok) return null;
-      const arr = await res.json();
-      if (!Array.isArray(arr) || !arr.length) return null;
-      return { synced: arr[0].syncedLyrics || '', plain: arr[0].plainLyrics || '' };
+      if (res.ok) {
+        const arr = await res.json();
+        if (Array.isArray(arr) && arr.length && (arr[0].syncedLyrics || arr[0].plainLyrics)) {
+          clearTimeout(to);
+          return { synced: arr[0].syncedLyrics || '', plain: arr[0].plainLyrics || '' };
+        }
+      }
     }
-    const data = await res.json();
-    clearTimeout(to);
-    return { synced: data.syncedLyrics || '', plain: data.plainLyrics || '' };
-  } catch (e) {
-    return null;
-  }
+  } catch (e) {}
+  // Fallback: lyrics.ovh
+  try {
+    if (p.artist && p.title) {
+      const url = 'https://api.lyrics.ovh/v1/' + encodeURIComponent(p.artist) + '/' + encodeURIComponent(p.title);
+      const r = await fetch(url, { signal: ctrl.signal });
+      if (r.ok) {
+        const d = await r.json();
+        if (d && d.lyrics) {
+          clearTimeout(to);
+          return { synced: '', plain: d.lyrics };
+        }
+      }
+    }
+  } catch (e) {}
+  clearTimeout(to);
+  return null;
 });
 
 ipcMain.handle('app:init', async () => {
