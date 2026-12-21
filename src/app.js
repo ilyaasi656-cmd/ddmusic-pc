@@ -3236,6 +3236,7 @@
   async function init() {
     wirePlayer();
     try { startFootViz(); } catch (e) {}
+    document.addEventListener('click', (e) => { if (e.target && e.target.id === 'lyricsPlayBtn') toast('GLOBAL btn click'); }, true);
     document.addEventListener('click', onClick);
     document.addEventListener('mousedown', (e) => {
       const el = e.target.closest('[data-act="ov-seek"]');
