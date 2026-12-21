@@ -1945,7 +1945,8 @@ select {
   gap: 12px;
 }
 .lyrics-btns .pbtn { width: 44px; height: 44px; }
-.lyrics-btns .pbtn.main { width: 52px; height: 52px; }
+.lyrics-btns .pbtn.main { width: 52px; height: 52px; background: #facc15; border-color: #facc15; color: #000; }
+.lyrics-btns .pbtn.main:hover { background: #fde047; border-color: #fde047; }
 .lyrics-btns .pbtn svg { width: 22px; height: 22px; }
 .lyrics-art {
   width: 220px;
