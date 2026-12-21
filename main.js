@@ -1047,10 +1047,12 @@ function saveCloud() {
     fs.writeFileSync(cloudPath(), JSON.stringify(cloud), { mode: 0o600 });
   } catch (e) {}
 }
+// معرّف تطبيق Google مدمج داخل التطبيق (يُضبط مرة واحدة عند البناء) حتى لا يراه المستخدم.
+const BUILTIN_GOOGLE_CLIENT_ID = '';
 function cloudClientId() {
   const saved = String(cloud.clientId || '').trim();
   const env = String(process.env.BEN_GOOGLE_CLIENT_ID || '').trim();
-  return saved || env;
+  return saved || env || String(BUILTIN_GOOGLE_CLIENT_ID || '').trim();
 }
 function cloudStatus() {
   const s = cloud.session;
@@ -1302,19 +1304,10 @@ async function cloudSync() {
 }
 
 ipcMain.handle('cloud:status', async () => cloudStatus());
-ipcMain.handle('cloud:set-client', async (_e, payload) => {
-  const cid = String((payload && payload.clientId) || '').trim();
+ipcMain.handle('cloud:signin', async () => {
+  const cid = cloudClientId();
   if (cid && !/\.apps\.googleusercontent\.com$/i.test(cid)) return { ok: false, error: 'معرّف العميل غير صحيح' };
-  cloud.clientId = cid;
-  if (!cid) cloud.session = null;
-  saveCloud();
-  return { ok: true, status: cloudStatus() };
-});
-ipcMain.handle('cloud:signin', async (_e, payload) => {
-  const cid = String((payload && payload.clientId) || '').trim() || cloudClientId();
-  if (cid && !/\.apps\.googleusercontent\.com$/i.test(cid)) return { ok: false, error: 'معرّف العميل غير صحيح' };
-  if (cid && cid !== cloud.clientId) { cloud.clientId = cid; saveCloud(); }
-  if (!cid) return { ok: false, error: 'missing client id', needClientId: true };
+  if (!cid) return { ok: false, error: 'تسجيل الدخول بحساب Google غير مهيأ في هذا الإصدار' };
   const verifier = crypto.randomBytes(48).toString('base64url');
   const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
   const state = crypto.randomBytes(16).toString('hex');

@@ -1650,32 +1650,7 @@
     if (!el) return;
     const act = el.dataset.act;
 
-    if (act === 'cloud-signin') {
-      const cid = (($('#cloudClient') || {}).value || '').trim();
-      if (!CLOUD.configured && !cid) return toast(L('أدخل معرّف تطبيق Google'));
-      if (cid && !/\.apps\.googleusercontent\.com$/i.test(cid)) return toast(L('معرّف العميل غير صحيح'));
-      CLOUD.message = '';
-      toast(L('جاري فتح المتصفح…'));
-      const r = await api.cloudSignin(cid ? { clientId: cid } : {});
-      if (r && r.status) Object.assign(CLOUD, r.status);
-      if (r && r.ok) {
-        CLOUD.message = '';
-        paintCloudCard();
-        toast(L('تم تسجيل الدخول'));
-        if (sheetType === 'account') renderSheet();
-      } else {
-        CLOUD.message = (r && r.error) || L('فشل تسجيل الدخول');
-        paintCloudCard();
-        toast(CLOUD.message);
-      }
-      return;
-    }
-    if (act === 'cloud-change-client') {
-      const r = await api.cloudSetClient({ clientId: '' });
-      if (r && r.status) Object.assign(CLOUD, r.status);
-      paintCloudCard();
-      return;
-    }
+
     if (act === 'cloud-signout') {
       const r = await api.cloudSignout();
       if (r && r.status) Object.assign(CLOUD, r.status);
@@ -3180,32 +3155,12 @@
   function cloudSheetHTML() {
     const c = CLOUD;
     if (!c.user) {
-      if (!c.configured) {
-        return `<div class="cloud-card">
-          <div class="cloud-head"><span class="cloud-ic">${ICON.cloud}</span><div><b>${L('الدخول بحساب Google')}</b><small>${L('اربط حسابك مرة واحدة لتُرفع أغانيك تلقائياً إلى Google Drive.')}</small></div></div>
-          <div class="cloud-form">
-            <label>${L('معرّف تطبيق Google (Client ID)')}<input type="text" id="cloudClient" placeholder="xxxx.apps.googleusercontent.com" dir="ltr" /></label>
-            <button class="cloud-btn primary" data-act="cloud-signin">${L('متابعة')}</button>
-          </div>
-          <div class="cloud-help">
-            <b>${L('من أين أحصل عليه؟ (مرة واحدة فقط)')}</b>
-            <ol>
-              <li>${L('افتح console.cloud.google.com وأنشئ مشروعاً.')}</li>
-              <li>${L('فعّل Google Drive API من APIs & Services.')}</li>
-              <li>${L('من Credentials أنشئ OAuth client ID من نوع Desktop app.')}</li>
-              <li>${L('انسخ Client ID والصقه هنا.')}</li>
-            </ol>
-          </div>
-          ${c.message ? `<div class="cloud-msg">${esc(c.message)}</div>` : ''}
-        </div>`;
-      }
       return `<div class="cloud-card">
         <div class="cloud-head"><span class="cloud-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 11.1H12v3.2h5.35c-.5 2.3-2.44 3.6-5.35 3.6a5.9 5.9 0 010-11.8c1.48 0 2.82.52 3.87 1.52l2.4-2.4A9.5 9.5 0 0012 2.5a9.5 9.5 0 100 19c5.5 0 9.1-3.87 9.1-9.3 0-.38-.04-.75-.1-1.1z"/></svg></span><div><b>${L('الدخول بحساب Google')}</b><small>${L('سيُفتح المتصفح لتختار حسابك، ثم تُزامَن أغانيك تلقائياً.')}</small></div></div>
         <div class="cloud-actions">
           <button class="cloud-btn primary google" data-act="cloud-signin">${L('تسجيل الدخول بـ Google')}</button>
         </div>
         ${c.message ? `<div class="cloud-msg">${esc(c.message)}</div>` : ''}
-        <button class="cloud-link" data-act="cloud-change-client">${L('تغيير معرّف التطبيق')}</button>
       </div>`;
     }
     const email = c.user.email || '';
@@ -3367,7 +3322,7 @@
       S.scan = { done: p.done || 0, total: p.total || 0 };
       paintScan();
     });
-    api.onLibrary((data) => onLibrary(data));
+    api.onLibrary((data) => { if (ST) onLibrary(data); });
     if (api.onCloudState) {
       api.onCloudState((s) => {
         if (!s) return;

@@ -33,8 +33,7 @@ contextBridge.exposeInMainWorld('api', {
   onMiniAction: (cb) => ipcRenderer.on('mini:action', (_e, d) => cb(d)),
   onPlayerState: (cb) => ipcRenderer.on('player:state', (_e, d) => cb(d)),
   cloudStatus: () => ipcRenderer.invoke('cloud:status'),
-  cloudSetClient: (payload) => ipcRenderer.invoke('cloud:set-client', payload),
-  cloudSignin: (payload) => ipcRenderer.invoke('cloud:signin', payload),
+  cloudSignin: () => ipcRenderer.invoke('cloud:signin'),
   cloudSignout: () => ipcRenderer.invoke('cloud:signout'),
   cloudSync: () => ipcRenderer.invoke('cloud:sync'),
   onCloudState: (cb) => ipcRenderer.on('cloud:state', (_e, d) => cb(d))
