@@ -576,14 +576,32 @@ function execYt(args, timeout = 45000) {
     });
   });
 }
-async function ytResolve(id) {
+async function ytResolve(id, force) {
+  if (force) ytUrlCache.delete(id);
   const hit = ytUrlCache.get(id);
-  if (hit && hit.exp > Date.now()) return hit.url;
-  const out = await execYt(['--no-warnings', '-g', '-f', 'bestaudio[ext=m4a]/bestaudio', 'https://www.youtube.com/watch?v=' + id], 45000);
-  const url = out.split(/\r?\n/).map((s) => s.trim()).find((s) => /^https?:/i.test(s));
+  if (hit && hit.exp > Date.now()) return hit;
+  const out = await execYt(['--no-warnings', '-J', '-f', 'bestaudio[ext=m4a]/bestaudio', 'https://www.youtube.com/watch?v=' + id], 45000);
+  const j = JSON.parse(out);
+  let url = j.url;
+  let headers = j.http_headers || {};
+  if (!url) {
+    const f = (j.formats || []).find((x) => x.format_id === j.format_id);
+    if (f) { url = f.url; headers = f.http_headers || headers; }
+  }
   if (!url) throw new Error('no stream url');
-  ytUrlCache.set(id, { url, exp: Date.now() + 30 * 60 * 1000 });
-  return url;
+  const entry = { url, headers, exp: Date.now() + 30 * 60 * 1000 };
+  ytUrlCache.set(id, entry);
+  return entry;
+}
+async function ytFetch(id, extra) {
+  let up = await ytResolve(id);
+  let r = await fetch(up.url, { headers: Object.assign({}, up.headers, extra), redirect: 'follow' });
+  if (r.status >= 400) {
+    try { if (r.body) r.body.cancel(); } catch (e) {}
+    up = await ytResolve(id, true);
+    r = await fetch(up.url, { headers: Object.assign({}, up.headers, extra), redirect: 'follow' });
+  }
+  return r;
 }
 
 function startYtProxy() {
@@ -600,10 +618,9 @@ function startYtProxy() {
       const m = String(req.url || '').match(/^\/yt\/([A-Za-z0-9_-]{6,20})/);
       if (!m) { res.writeHead(404, cors); res.end(); return; }
       try {
-        const up = await ytResolve(m[1]);
-        const headers = {};
-        if (req.headers.range) headers.range = req.headers.range;
-        const r = await fetch(up, { headers, redirect: 'follow' });
+        const extra = {};
+        if (req.headers.range) extra.range = req.headers.range;
+        const r = await ytFetch(m[1], extra);
         const out = Object.assign({}, cors, {
           'content-type': r.headers.get('content-type') || 'audio/mp4',
           'accept-ranges': 'bytes'
@@ -1055,11 +1072,10 @@ if (!gotLock) {
           const parts = u.pathname.split('/').filter(Boolean);
           const id = (u.hostname === 'yt' ? parts[0] : parts[1]) || parts[0] || '';
           if (!/^[A-Za-z0-9_-]{6,20}$/.test(id)) return new Response('bad id', { status: 400, headers: cors });
-          const up = await ytResolve(id);
-          const headers = {};
+          const extra = {};
           const range = request.headers.get('range');
-          if (range) headers.range = range;
-          const r = await fetch(up, { headers, redirect: 'follow' });
+          if (range) extra.range = range;
+          const r = await ytFetch(id, extra);
           const out = Object.assign({}, cors, {
             'content-type': r.headers.get('content-type') || 'audio/mp4',
             'accept-ranges': 'bytes'
