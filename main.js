@@ -539,11 +539,7 @@ ipcMain.handle('audius:search', async (_e, q) => {
     const j = await r.json();
     const out = [];
     for (const x of (j && j.data ? j.data : [])) {
-      let stream = 'https://api.audius.co/v1/tracks/' + x.track_id + '/stream?app_name=benmusic';
-      try {
-        const r = await fetch(stream, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(8000) });
-        if (r && r.url) stream = r.url;
-      } catch (e) {}
+      const stream = 'https://api.audius.co/v1/tracks/' + x.track_id + '/stream?app_name=benmusic';
       out.push({
         id: 'au_' + x.track_id,
         title: x.title,
