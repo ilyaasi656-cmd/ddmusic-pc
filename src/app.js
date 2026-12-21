@@ -1099,8 +1099,8 @@
       <h1>${L('الأغاني')} <span class="count" id="songsCount">${T.length}</span></h1>
       <div class="tools">
         <div class="search"><span>${ICON.search}</span><input id="songsSearch" placeholder="${L('بحث عن أغنية أو فنان…')}" value="${esc(S.songsQuery)}" /></div>
-        <select id="songsSort">${opts.map(([v, l]) => `<option value="${v}"${S.sort === v ? ' selected' : ''}>${L(l)}</option>`).join('')}</select>
         <button class="btn" data-act="shuffle-list" data-list="songs">${ICON.shuffle} ${L('تشغيل عشوائي')}</button>
+        <select id="songsSort">${opts.map(([v, l]) => `<option value="${v}"${S.sort === v ? ' selected' : ''}>${L(l)}</option>`).join('')}</select>
       </div>
     </div>
     <div class="tlist" id="songsList"></div>`;
