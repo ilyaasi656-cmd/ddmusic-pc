@@ -1864,11 +1864,11 @@ select {
 .set-page-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 22px; }
 .set-page-head h1 { margin: 0; font-size: 26px; font-weight: 800; }
 
-/* Lyrics overlay (Spotify-like) */
+/* Lyrics overlay (lyricfier-like) */
 .lyrics-back {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.92);
+  background: rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1876,47 +1876,39 @@ select {
 }
 .lyrics-back[hidden] { display: none; }
 .lyrics {
-  width: 100%;
-  height: 100%;
-  max-height: 100vh;
-  background: transparent;
-  border-radius: 0;
+  width: min(460px, 92vw);
+  max-height: 80vh;
+  background: #2b2f36;
+  border-radius: 8px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.5);
 }
 .lyrics-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 16px 24px;
-  border-bottom: none;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #23272e;
 }
-.lyrics-title { font-weight: 700; font-size: 18px; color: #fff; }
+.lyrics-art {
+  width: 56px;
+  height: 56px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: #1a1d22;
+  flex: none;
+}
+.lyrics-meta { flex: 1; min-width: 0; }
+.lyrics-title { font-weight: 700; font-size: 15px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lyrics-artist { font-size: 13px; color: #b3b8c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lyrics-body {
-  flex: 1;
-  padding: 24px 12%;
+  padding: 14px;
   overflow-y: auto;
-  line-height: 1.6;
-  font-size: 26px;
-  text-align: center;
-  scroll-behavior: smooth;
-}
-.lyrics-body .lrc-line {
-  padding: 10px 0;
-  color: rgba(255, 255, 255, 0.35);
-  transition: color 0.25s, font-size 0.25s, opacity 0.25s;
-  opacity: 0.6;
-}
-.lyrics-body .lrc-line.active {
   color: #fff;
-  font-weight: 700;
-  font-size: 30px;
-  opacity: 1;
-}
-.lyrics-body .plain {
+  font-size: 14px;
+  line-height: 1.7;
   white-space: pre-wrap;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 18px;
-  line-height: 1.8;
+  text-align: left;
 }

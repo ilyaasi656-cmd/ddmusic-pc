@@ -1813,18 +1813,23 @@
     return { synced: false, lines: lines.filter((l) => l.trim() !== '') };
   }
 
+  function lyricsToPlain(text) {
+    return String(text || '').split(/\r?\n/).map((line) => line.replace(/^\[\d{1,2}:\d{2}(?:\.\d{2,3})?\]\s*/, '')).join('\n').trim();
+  }
+
   async function openLyrics() {
     const back = $('#lyricsBack');
     if (!back) return;
     back.hidden = false;
     const t = currentTrack();
+    const art = $('#lyricsArt');
+    if (art) art.src = (t && t.cover) ? t.cover : '';
     const titleEl = $('#lyricsTitle');
-    if (titleEl) titleEl.textContent = t ? (t.title + (t.artist ? ' — ' + t.artist : '')) : 'كلمات الأغنية';
+    if (titleEl) titleEl.textContent = t ? (t.title || '') : 'كلمات الأغنية';
+    const artistEl = $('#lyricsArtist');
+    if (artistEl) artistEl.textContent = t ? (t.artist || '') : '';
     const body = $('#lyricsBody');
-    if (body) body.innerHTML = '<div class="empty small"><p>جاري التحميل…</p></div>';
-    S.lyricsLines = [];
-    S.lyricsIsSynced = false;
-    S.lyricsPlain = '';
+    if (body) body.innerHTML = 'جاري التحميل…';
     let text = '';
     if (t && t.lyrics) text = t.lyrics;
     if (!text && t) {
@@ -1837,21 +1842,11 @@
       } catch (e) {}
     }
     if (!text) {
-      if (body) body.innerHTML = '<div class="empty small"><p>لا توجد كلمات.</p></div>';
+      if (body) body.innerHTML = 'لا توجد كلمات.';
       return;
     }
-    const parsed = parseLyrics(text);
-    if (!body) return;
-    if (parsed.synced) {
-      S.lyricsIsSynced = true;
-      S.lyricsLines = parsed.lines;
-      body.innerHTML = parsed.lines.map((l, i) => `<div class="lrc-line" data-i="${i}">${esc(l.text) || '&nbsp;'}</div>`).join('');
-    } else {
-      S.lyricsIsSynced = false;
-      S.lyricsPlain = parsed.lines.join('\n');
-      body.innerHTML = `<div class="plain">${esc(S.lyricsPlain)}</div>`;
-    }
-    syncLyrics();
+    const plain = lyricsToPlain(text);
+    if (body) body.innerHTML = esc(plain) || 'لا توجد كلمات.';
   }
 
   function closeLyrics() {
