@@ -212,7 +212,8 @@
     songsList: [],
     lyricsLines: [],
     lyricsIsSynced: false,
-    lyricsPlain: ''
+    lyricsPlain: '',
+    lyricsRaf: 0
   };
 
   /* ================= أدوات مساعدة ================= */
@@ -1902,11 +1903,15 @@
       body.innerHTML = `<div class="plain">${esc(plain)}</div>`;
     }
     syncLyrics();
+    if (S.lyricsRaf) cancelAnimationFrame(S.lyricsRaf);
+    const loop = () => { syncLyrics(); S.lyricsRaf = requestAnimationFrame(loop); };
+    S.lyricsRaf = requestAnimationFrame(loop);
   }
 
   function closeLyrics() {
     const back = $('#lyricsBack');
     if (back) back.hidden = true;
+    if (S.lyricsRaf) { cancelAnimationFrame(S.lyricsRaf); S.lyricsRaf = 0; }
   }
 
   function syncLyrics() {
