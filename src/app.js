@@ -1919,6 +1919,63 @@
     const back = $('#lyricsBack');
     if (!back) return;
     back.hidden = false;
+    // bind drag-to-close early (works even without lyrics)
+    if (!back._lyricsDragBound) {
+      back._lyricsDragBound = true;
+      let drag = null;
+      back.addEventListener('mousedown', (e) => {
+        if (back.hidden) return;
+        if (e.target.closest('button, input, .lyrics-body, .bar, .lyrics-controls')) return;
+        if (e.clientY > 140) return;
+        drag = { startY: e.clientY, dragging: true };
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!drag || !drag.dragging) return;
+        const dy = e.clientY - drag.startY;
+        if (dy > 0) {
+          back.style.transform = 'translateY(' + dy + 'px)';
+          back.style.opacity = Math.max(0.4, 1 - dy / 420);
+        }
+      });
+      window.addEventListener('mouseup', (e) => {
+        if (!drag || !drag.dragging) return;
+        const dy = e.clientY - drag.startY;
+        back.style.transform = '';
+        back.style.opacity = '';
+        drag.dragging = false;
+        if (dy > 90) closeLyrics();
+        drag = null;
+      });
+    }
+    // render controls early (works even without lyrics)
+    const earlyControls = $('#lyricsControls');
+    if (earlyControls) {
+      earlyControls.innerHTML =
+        `<div class="lyrics-progress" dir="ltr">
+          <span id="lyricsCur">0:00</span>
+          <div class="bar" id="lyricsSeek"><i id="lyricsSeekFill"></i></div>
+          <span id="lyricsDur">0:00</span>
+        </div>
+        <div class="lyrics-btns">
+          <button class="pbtn small" data-act="ov-prev">${ICON.prev}</button>
+          <button class="pbtn main" data-act="ov-play" id="lyricsPlayBtn">${S.playing ? ICON.pause : ICON.play}</button>
+          <button class="pbtn small" data-act="ov-next">${ICON.next}</button>
+        </div>`;
+      const playBtn = $('#lyricsPlayBtn');
+      if (playBtn) playBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toast('play clicked'); togglePlay(); });
+      earlyControls.querySelectorAll('[data-act="ov-prev"]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); prevTrack(); }));
+      earlyControls.querySelectorAll('[data-act="ov-next"]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); nextTrack(); }));
+      const sb = $('#lyricsSeek');
+      if (sb) {
+        let dragging = false;
+        const start = (e) => { if (e.button !== 0) return; dragging = true; seekAt(sb, e.clientX); };
+        const move = (e) => { if (dragging) seekAt(sb, e.clientX); };
+        const end = () => { dragging = false; };
+        sb.addEventListener('mousedown', start);
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', end);
+      }
+    }
     const t = currentTrack();
     const body = $('#lyricsBody');
     if (body) body.innerHTML = 'جاري التحميل…';
@@ -1971,34 +2028,6 @@
     }
     S.lyricsActiveIdx = -1;
     syncLyrics();
-    const controls = $('#lyricsControls');
-    if (controls) {
-      controls.innerHTML =
-        `<div class="lyrics-progress" dir="ltr">
-          <span id="lyricsCur">0:00</span>
-          <div class="bar" id="lyricsSeek"><i id="lyricsSeekFill"></i></div>
-          <span id="lyricsDur">0:00</span>
-        </div>
-        <div class="lyrics-btns">
-          <button class="pbtn small" data-act="ov-prev">${ICON.prev}</button>
-          <button class="pbtn main" data-act="ov-play" id="lyricsPlayBtn">${S.playing ? ICON.pause : ICON.play}</button>
-          <button class="pbtn small" data-act="ov-next">${ICON.next}</button>
-        </div>`;
-      const playBtn = $('#lyricsPlayBtn');
-      if (playBtn) playBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toast('play clicked'); togglePlay(); });
-      controls.querySelectorAll('[data-act="ov-prev"]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); prevTrack(); }));
-      controls.querySelectorAll('[data-act="ov-next"]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); nextTrack(); }));
-      const sb = $('#lyricsSeek');
-      if (sb) {
-        let dragging = false;
-        const start = (e) => { if (e.button !== 0) return; dragging = true; seekAt(sb, e.clientX); };
-        const move = (e) => { if (dragging) seekAt(sb, e.clientX); };
-        const end = () => { dragging = false; };
-        sb.addEventListener('mousedown', start);
-        document.addEventListener('mousemove', move);
-        document.addEventListener('mouseup', end);
-      }
-    }
     // drag-to-close from top
     if (back && !back._lyricsDragBound) {
       back._lyricsDragBound = true;
