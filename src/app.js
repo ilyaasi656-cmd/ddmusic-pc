@@ -1603,7 +1603,7 @@
       ST.settings.shuffle = true;
       save();
       paintPlayer();
-      return playFrom(list, 0);
+      return playFrom(list, Math.floor(Math.random() * list.length));
     }
     if (act === 'scan') return doScan();
     if (act === 'problems') return showProblems();
