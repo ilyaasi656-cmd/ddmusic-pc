@@ -1962,7 +1962,7 @@
           <button class="pbtn small" data-act="ov-next">${ICON.next}</button>
         </div>`;
       const playBtn = $('#lyricsPlayBtn');
-      if (playBtn) playBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toast('play clicked'); togglePlay(); });
+      if (playBtn) playBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toast('paused=' + audio.paused); togglePlay(); });
       earlyControls.querySelectorAll('[data-act="ov-prev"]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); prevTrack(); }));
       earlyControls.querySelectorAll('[data-act="ov-next"]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); nextTrack(); }));
       const sb = $('#lyricsSeek');
