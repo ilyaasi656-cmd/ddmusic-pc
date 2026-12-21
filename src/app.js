@@ -1651,6 +1651,23 @@
     const act = el.dataset.act;
 
 
+    if (act === 'cloud-signin') {
+      CLOUD.message = '';
+      toast(L('جاري فتح المتصفح…'));
+      const r = await api.cloudSignin();
+      if (r && r.status) Object.assign(CLOUD, r.status);
+      if (r && r.ok) {
+        CLOUD.message = '';
+        paintCloudCard();
+        toast(L('تم تسجيل الدخول'));
+        if (sheetType === 'account') renderSheet();
+      } else {
+        CLOUD.message = (r && r.error) || L('فشل تسجيل الدخول');
+        paintCloudCard();
+        toast(CLOUD.message);
+      }
+      return;
+    }
     if (act === 'cloud-signout') {
       const r = await api.cloudSignout();
       if (r && r.status) Object.assign(CLOUD, r.status);
@@ -2188,7 +2205,7 @@
     }
     $('#settingsBtn').addEventListener('click', () => openSettings());
     const accBtn2 = $('#accountBtn');
-    if (accBtn2) accBtn2.addEventListener('click', () => openSheet('account'));
+    if (accBtn2) accBtn2.addEventListener('click', () => { if (sheetType === 'account') closeSheet(); else openSheet('account'); });
     const lb = $('#lyricsBtn'); if (lb) lb.addEventListener('click', () => openLyrics());
     const lcb = $('#lyricsCloseBtn'); if (lcb) lcb.addEventListener('click', () => closeLyrics());
     const lback = $('#lyricsBack'); if (lback) lback.addEventListener('click', (e) => { if (e.target === lback) closeLyrics(); });
@@ -2277,13 +2294,14 @@
     const back = $('#sheetBack');
     if (!back) return;
     back.hidden = false;
+    back.classList.toggle('as-side', type === 'account');
     renderSheet();
   }
 
   function closeSheet() {
     sheetType = null;
     const back = $('#sheetBack');
-    if (back) back.hidden = true;
+    if (back) { back.hidden = true; back.classList.remove('as-side'); }
   }
 
   function sheetHead(title, extra) {
@@ -2388,7 +2406,7 @@
         (t ? `<div class="sh-track"><span class="tart">${art(t)}</span><span class="tmain"><b>${esc(t.title)}</b><small>${esc(t.artist || '')}</small></span></div>` : '') +
         `<div class="lyrics-box">${t && t.lyrics ? esc(t.lyrics) : L('لا توجد كلمات محفوظة داخل ملف هذه الأغنية.')}</div>`;
     } else if (sheetType === 'account') {
-      h = sheetHead(L('الحساب')) + `<div id="cloudCard">${cloudSheetHTML()}</div>`;
+      h = `<div id="cloudCard">${cloudSheetHTML()}</div>`;
     } else if (sheetType === 'tags') {
       if (!t) return;
       h = sheetHead(L('تعديل الوسوم')) +
@@ -3152,14 +3170,12 @@
 
   /* ================= صفحة الإعدادات ================= */
 
+  const GOOGLE_G = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 11.1H12v3.2h5.35c-.5 2.3-2.44 3.6-5.35 3.6a5.9 5.9 0 010-11.8c1.48 0 2.82.52 3.87 1.52l2.4-2.4A9.5 9.5 0 0012 2.5a9.5 9.5 0 100 19c5.5 0 9.1-3.87 9.1-9.3 0-.38-.04-.75-.1-1.1z"/></svg>';
   function cloudSheetHTML() {
     const c = CLOUD;
     if (!c.user) {
-      return `<div class="cloud-card">
-        <div class="cloud-head"><span class="cloud-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 11.1H12v3.2h5.35c-.5 2.3-2.44 3.6-5.35 3.6a5.9 5.9 0 010-11.8c1.48 0 2.82.52 3.87 1.52l2.4-2.4A9.5 9.5 0 0012 2.5a9.5 9.5 0 100 19c5.5 0 9.1-3.87 9.1-9.3 0-.38-.04-.75-.1-1.1z"/></svg></span><div><b>${L('الدخول بحساب Google')}</b><small>${L('سيُفتح المتصفح لتختار حسابك، ثم تُزامَن أغانيك تلقائياً.')}</small></div></div>
-        <div class="cloud-actions">
-          <button class="cloud-btn primary google" data-act="cloud-signin">${L('تسجيل الدخول بـ Google')}</button>
-        </div>
+      return `<div class="acc-side">
+        <button class="acc-btn primary" data-act="cloud-signin">${GOOGLE_G}<span>${L('تسجيل الدخول بـ Google')}</span></button>
         ${c.message ? `<div class="cloud-msg">${esc(c.message)}</div>` : ''}
       </div>`;
     }
@@ -3168,18 +3184,16 @@
     const p = c.progress || {};
     const pct = p.total ? Math.min(100, Math.round((p.done / p.total) * 100)) : 0;
     const status = c.syncing ? (p.phase || L('جاري المزامنة…')) + (p.total ? ` (${p.done || 0}/${p.total})` : '') : (c.lastSync ? LF('آخر مزامنة: {t}', { t: new Date(c.lastSync).toLocaleString() }) : L('جاهز للمزامنة'));
-    return `<div class="cloud-card">
-      <div class="cloud-account">
+    return `<div class="acc-side">
+      <div class="acc-who">
         <span class="cloud-avatar">${esc(initial)}</span>
-        <div class="cloud-who"><b>${esc(c.user.name || email)}</b><small>${esc(email)}</small><small>${esc(status)}</small></div>
+        <div class="cloud-who"><b>${esc(c.user.name || email)}</b><small>${esc(email)}</small></div>
         <span class="cloud-dot${c.syncing ? ' busy' : ''}"></span>
       </div>
-      ${c.syncing ? `<div class="cloud-progress"><i style="width:${pct}%"></i></div>${p.file ? `<small class="cloud-file">${esc(p.file)}</small>` : ''}` : ''}
+      ${c.syncing ? `<div class="cloud-progress"><i style="width:${pct}%"></i></div>` : ''}
+      <small class="acc-status">${esc(status)}</small>
       ${c.message ? `<div class="cloud-msg">${esc(c.message)}</div>` : ''}
-      <div class="cloud-auto"><b>${L('المزامنة تلقائية')}</b><small>${L('تُرفع أغانيك عند تنزيلها وتُنزّل أغاني حسابك على أي جهاز تلقائياً.')}</small></div>
-      <div class="cloud-actions">
-        <button class="cloud-btn" data-act="cloud-signout" ${c.syncing ? 'disabled' : ''}>${L('تسجيل الخروج')}</button>
-      </div>
+      <button class="acc-btn" data-act="cloud-signout" ${c.syncing ? 'disabled' : ''}>${L('تسجيل الخروج')}</button>
     </div>`;
   }
   function paintCloudCard() {
