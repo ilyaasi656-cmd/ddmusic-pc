@@ -410,23 +410,26 @@ function createWindow() {
 ipcMain.handle('lyrics:fetch', async (_e, payload) => {
   const p = payload || {};
   try {
+    const ctrl = new AbortController();
+    const to = setTimeout(() => ctrl.abort(), 8000);
     const params = new URLSearchParams();
     if (p.artist) params.set('artist_name', p.artist);
     if (p.title) params.set('track_name', p.title);
     if (p.album) params.set('album_name', p.album);
     if (p.duration) params.set('duration', String(p.duration));
-    let res = await fetch('https://lrclib.net/api/get?' + params.toString());
+    let res = await fetch('https://lrclib.net/api/get?' + params.toString(), { signal: ctrl.signal });
     if (!res.ok) {
       const sp = new URLSearchParams();
       if (p.artist) sp.set('artist_name', p.artist);
       if (p.title) sp.set('track_name', p.title);
-      res = await fetch('https://lrclib.net/api/search?' + sp.toString());
+      res = await fetch('https://lrclib.net/api/search?' + sp.toString(), { signal: ctrl.signal });
       if (!res.ok) return null;
       const arr = await res.json();
       if (!Array.isArray(arr) || !arr.length) return null;
       return { synced: arr[0].syncedLyrics || '', plain: arr[0].plainLyrics || '' };
     }
     const data = await res.json();
+    clearTimeout(to);
     return { synced: data.syncedLyrics || '', plain: data.plainLyrics || '' };
   } catch (e) {
     return null;

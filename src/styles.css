@@ -1865,6 +1865,7 @@ select {
 .set-page-head h1 { margin: 0; font-size: 26px; font-weight: 800; }
 
 /* Lyrics overlay */
+.lyrics-back[hidden] { display: none; }
 .lyrics-back {
   position: fixed;
   inset: 0;
