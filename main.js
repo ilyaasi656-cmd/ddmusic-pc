@@ -5,6 +5,9 @@ const path = require('node:path');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const crypto = require('node:crypto');
+const http = require('node:http');
+const { execFile } = require('node:child_process');
+const { Readable } = require('node:stream');
 const { pathToFileURL } = require('node:url');
 
 // لا تحفظ أغاني الإنترنت في كاش الجهاز إلا عند الضغط على زر التنزيل.
@@ -551,6 +554,127 @@ ipcMain.handle('online:search', async (_e, q) => {
   }
 });
 
+/* ================= YouTube Music (yt-dlp) ================= */
+let ytProxyPort = 0;
+const ytUrlCache = new Map();
+
+function ytdlpBin() {
+  const local = path.join(app.getPath('home'), 'bin', process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp');
+  return fs.existsSync(local) ? local : 'yt-dlp';
+}
+function execYt(args, timeout = 45000) {
+  return new Promise((resolve, reject) => {
+    execFile(ytdlpBin(), args, { maxBuffer: 64 * 1024 * 1024, timeout, windowsHide: true }, (err, stdout, stderr) => {
+      if (err) return reject(new Error(String((stderr || err.message || err)).slice(0, 400)));
+      resolve(String(stdout || ''));
+    });
+  });
+}
+async function ytResolve(id) {
+  const hit = ytUrlCache.get(id);
+  if (hit && hit.exp > Date.now()) return hit.url;
+  const out = await execYt(['--no-warnings', '-g', '-f', 'bestaudio[ext=m4a]/bestaudio', 'https://www.youtube.com/watch?v=' + id], 45000);
+  const url = out.split(/\r?\n/).map((s) => s.trim()).find((s) => /^https?:/i.test(s));
+  if (!url) throw new Error('no stream url');
+  ytUrlCache.set(id, { url, exp: Date.now() + 30 * 60 * 1000 });
+  return url;
+}
+
+function startYtProxy() {
+  return new Promise((resolve) => {
+    const srv = http.createServer(async (req, res) => {
+      const cors = {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': '*',
+        'access-control-allow-methods': 'GET, HEAD, OPTIONS',
+        'access-control-expose-headers': 'Content-Range, Content-Length, Accept-Ranges',
+        'cache-control': 'no-store'
+      };
+      if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
+      const m = String(req.url || '').match(/^\/yt\/([A-Za-z0-9_-]{6,20})/);
+      if (!m) { res.writeHead(404, cors); res.end(); return; }
+      try {
+        const up = await ytResolve(m[1]);
+        const headers = {};
+        if (req.headers.range) headers.range = req.headers.range;
+        const r = await fetch(up, { headers, redirect: 'follow' });
+        const out = Object.assign({}, cors, {
+          'content-type': r.headers.get('content-type') || 'audio/mp4',
+          'accept-ranges': 'bytes'
+        });
+        const cl = r.headers.get('content-length'); if (cl) out['content-length'] = cl;
+        const cr = r.headers.get('content-range'); if (cr) out['content-range'] = cr;
+        res.writeHead(r.status, out);
+        if (req.method === 'HEAD' || !r.body) { res.end(); return; }
+        Readable.fromWeb(r.body).pipe(res);
+        req.on('close', () => { try { r.body.cancel(); } catch (e) {} });
+      } catch (e) {
+        res.writeHead(502, Object.assign({ 'content-type': 'text/plain' }, cors));
+        res.end('stream error');
+      }
+    });
+    srv.on('error', () => resolve());
+    srv.listen(0, '127.0.0.1', () => {
+      try { ytProxyPort = srv.address().port; } catch (e) {}
+      resolve();
+    });
+  });
+}
+
+ipcMain.handle('ytm:search', async (_e, q) => {
+  try {
+    const query = String(q || '').trim();
+    if (!query) return [];
+    const out = await execYt(['--no-warnings', '--flat-playlist', '-J', 'ytsearch20:' + query], 45000);
+    const j = JSON.parse(out);
+    const qn = query.toLowerCase();
+    const terms = qn.split(/\s+/).filter(Boolean);
+    const rows = [];
+    for (const e of (j.entries || [])) {
+      if (!e || !e.id) continue;
+      let title = String(e.title || '');
+      let artist = String(e.channel || e.uploader || '');
+      const dash = title.indexOf(' - ');
+      if (dash > 0) {
+        artist = title.slice(0, dash).trim();
+        title = title.slice(dash + 3).trim();
+      }
+      const tl = title.toLowerCase();
+      const al = artist.toLowerCase();
+      const hay = tl + ' ' + al + ' ' + String(e.channel || '').toLowerCase();
+      let score = 0;
+      if (terms.length && terms.every((t) => hay.includes(t))) score += 40;
+      if (terms.length && terms.every((t) => tl.includes(t))) score += 30;
+      if (/official\s*(audio|video)/i.test(String(e.title || ''))) score += 15;
+      if (/\baudio\b/i.test(String(e.title || ''))) score += 8;
+      const remixRe = /\b(remix|rmx|mashup|bootleg|cover|rework|flip|slowed|sped\s*up|nightcore|8d|instrumental|karaoke|live|reaction|remake|tiktok)\b/i;
+      if (remixRe.test(String(e.title || '')) && !remixRe.test(qn)) score -= 60;
+      const pop = Number(e.view_count) || 0;
+      rows.push({ e, title, artist, score, pop });
+    }
+    rows.sort((a, b) => (b.score - a.score) || (b.pop - a.pop));
+    let good = rows.filter((r) => r.score > 0);
+    if (!good.length) good = rows;
+    const thumbs = (e) => {
+      const list = (e.thumbnails || []).filter((t) => t && t.url);
+      return list.length ? list[list.length - 1].url : ('https://i.ytimg.com/vi/' + e.id + '/hqdefault.jpg');
+    };
+    return good.slice(0, 15).map((r) => ({
+      id: 'yt_' + r.e.id,
+      videoId: r.e.id,
+      title: r.title,
+      artist: r.artist,
+      album: '',
+      cover: thumbs(r.e),
+      duration: Number(r.e.duration) || 0,
+      stream: 'http://127.0.0.1:' + ytProxyPort + '/yt/' + r.e.id,
+      plays: r.pop
+    }));
+  } catch (e) {
+    return [];
+  }
+});
+
 ipcMain.handle('audius:search', async (_e, q) => {
   try {
     const url = 'https://api.audius.co/v1/tracks/search?query=' + encodeURIComponent(q || '') + '&app_name=benmusic&limit=20';
@@ -658,21 +782,34 @@ ipcMain.handle('track:reveal', async (_e, file) => {
 
 ipcMain.handle('track:download', async (_e, payload) => {
   try {
+    const videoId = String((payload && payload.videoId) || '');
     const url = String((payload && payload.url) || '');
-    if (!/^https?:/i.test(url)) return { ok: false, error: 'bad url' };
-    const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(60000) });
-    if (!r.ok) return { ok: false, error: 'http ' + r.status };
-    const buf = Buffer.from(await r.arrayBuffer());
-    if (!buf.length) return { ok: false, error: 'empty' };
+    if (!videoId && !/^https?:/i.test(url)) return { ok: false, error: 'bad url' };
+    let buf;
+    if (videoId) {
+      const tmp = path.join(app.getPath('temp'), 'benmusic-' + videoId + '-' + Date.now() + '.m4a');
+      try {
+        await execYt(['--no-warnings', '-f', 'bestaudio[ext=m4a]/bestaudio', '-o', tmp, 'https://www.youtube.com/watch?v=' + videoId], 120000);
+        buf = await fsp.readFile(tmp);
+      } finally {
+        try { fs.unlinkSync(tmp); } catch (e) {}
+      }
+    } else {
+      const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(120000) });
+      if (!r.ok) return { ok: false, error: 'http ' + r.status };
+      buf = Buffer.from(await r.arrayBuffer());
+    }
+    if (!buf || !buf.length) return { ok: false, error: 'empty' };
     const safe = (s) => String(s || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) || 'track';
     const title = safe(payload.title);
     const artist = safe(payload.artist);
+    const ext = videoId ? '.m4a' : '.mp3';
     const dir = path.join(app.getPath('music'), 'Ben music');
     await fsp.mkdir(dir, { recursive: true });
-    let file = path.join(dir, artist ? artist + ' - ' + title + '.mp3' : title + '.mp3');
+    let file = path.join(dir, (artist ? artist + ' - ' + title : title) + ext);
     let n = 1;
     while (fs.existsSync(file)) {
-      file = path.join(dir, (artist ? artist + ' - ' + title : title) + ' (' + n + ').mp3');
+      file = path.join(dir, (artist ? artist + ' - ' + title : title) + ' (' + n + ')' + ext);
       n++;
     }
     await fsp.writeFile(file, buf);
@@ -899,6 +1036,7 @@ if (!gotLock) {
       writeState();
     }
 
+    await startYtProxy();
     createWindow();
     scanAll();
     createTray();

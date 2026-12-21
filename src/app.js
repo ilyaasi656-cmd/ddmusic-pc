@@ -1161,7 +1161,7 @@
 
   function addOnlineTrack(o) {
     if (byId.has(o.id)) return byId.get(o.id);
-    const t = { id: o.id, title: o.title, artist: o.artist || '', album: o.album || '', duration: o.duration || 0, cover: o.cover || '', url: o.stream || o.preview, online: true };
+    const t = { id: o.id, title: o.title, artist: o.artist || '', album: o.album || '', duration: o.duration || 0, cover: o.cover || '', url: o.stream || o.preview, online: true, videoId: o.videoId || '' };
     T.push(t);
     byId.set(t.id, t);
     return t;
@@ -1172,9 +1172,10 @@
     if (!host) return;
     if (!q || !q.trim()) { host.innerHTML = ''; return; }
     host.innerHTML = `<div class="empty small"><p>${L('جاري البحث…')}</p></div>`;
-    const au = api.audiusSearch ? await api.audiusSearch(q.trim()) : [];
-    if (api.diagLog) api.diagLog('search q=' + q + ' audius=' + (au ? au.length : 0));
-    toast('Audius: ' + (au ? au.length : 0));
+    let au = api.ytmSearch ? await api.ytmSearch(q.trim()) : [];
+    if ((!au || !au.length) && api.audiusSearch) au = await api.audiusSearch(q.trim());
+    if (api.diagLog) api.diagLog('search q=' + q + ' results=' + (au ? au.length : 0));
+    toast('YouTube: ' + (au ? au.length : 0));
     let html = '';
     if (au && au.length) {
       html += au.map((o) => { addOnlineTrack(o); return `<div class="trow online-row" data-act="play-online" data-id="${esc(o.id)}" style="cursor:pointer">
@@ -1721,7 +1722,7 @@
       const t = id ? byId.get(id) : null;
       if (!t || !api.downloadTrack) return;
       toast(L('جاري التنزيل…'));
-      api.downloadTrack({ url: t.url, title: t.title, artist: t.artist }).then((r) => {
+      api.downloadTrack({ url: t.url, videoId: t.videoId || '', title: t.title, artist: t.artist }).then((r) => {
         if (r && r.ok) toast(L('تم التنزيل إلى مجلد الموسيقى'));
         else toast(L('فشل التنزيل'));
       }).catch(() => toast(L('فشل التنزيل')));
