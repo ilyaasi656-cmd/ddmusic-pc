@@ -460,8 +460,8 @@
     } catch (e) {}
     updateMediaSession(t);
     setAmbient(t.cover);
-    const _err = () => { const c = audio.error ? audio.error.code : '?'; toast('audio err ' + c); };
-    const _can = () => { toast('canplay dur=' + (audio.duration||0).toFixed(1)); };
+    const _err = () => { const c = audio.error ? audio.error.code : '?'; const m = audio.error ? audio.error.message : ''; if (api.diagLog) api.diagLog('audio err code=' + c + ' msg=' + m + ' src=' + (audio.currentSrc||'').slice(0,80)); };
+    const _can = () => { if (api.diagLog) api.diagLog('canplay dur=' + (audio.duration||0).toFixed(1) + ' src=' + (audio.currentSrc||'').slice(0,80)); };
     audio.addEventListener('error', _err, { once: true });
     audio.addEventListener('canplay', _can, { once: true });
     if (autoplay) {
@@ -1171,6 +1171,7 @@
     if (!q || !q.trim()) { host.innerHTML = ''; return; }
     host.innerHTML = `<div class="empty small"><p>${L('جاري البحث…')}</p></div>`;
     const au = api.audiusSearch ? await api.audiusSearch(q.trim()) : [];
+    if (api.diagLog) api.diagLog('search q=' + q + ' audius=' + (au ? au.length : 0));
     toast('Audius: ' + (au ? au.length : 0));
     let html = '';
     if (au && au.length) {

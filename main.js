@@ -560,6 +560,16 @@ ipcMain.handle('audius:search', async (_e, q) => {
   }
 });
 
+ipcMain.handle('diag:log', async (_e, msg) => {
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    const dir = app.getPath('userData');
+    fs.appendFileSync(path.join(dir, 'diag.log'), new Date().toISOString() + ' ' + String(msg) + '\n');
+  } catch (e) {}
+  return true;
+});
+
 ipcMain.handle('app:init', async () => {
   return { state, tracks, scanning, progress };
 });
