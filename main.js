@@ -409,53 +409,86 @@ function createWindow() {
 
 ipcMain.handle('lyrics:fetch', async (_e, payload) => {
   const p = payload || {};
-  const clean = (s) => String(s || '').replace(/\s*[\(\[][^(\[]*(official|lyrics|audio|video|mp3|pm|slowed|sped|music video|visualizer|clip|hd|4k)[^(\[]*[\)\]]/gi, '').trim();
-  const title = clean(p.title);
+  const clean = (s) => String(s || '').replace(/\s*[\(\[][^(\[]*(official|lyrics|audio|video|mp3|pm|slowed|sped|music video|visualizer|clip|hd|4k)[^(\[]*[\)\]]/gi, '').replace(/\s*feat\.?[^,]*/gi, '').trim();
+  const rawTitle = clean(p.title);
   const artist = String(p.artist || '').trim();
-  const goodArtist = /unknown|غير معروف|various/i.test(artist) ? '' : artist;
+  const goodArtist = /unknown|غير معروف|various|artist/i.test(artist) ? '' : artist;
+  // Candidate titles
+  const titles = Array.from(new Set([
+    rawTitle,
+    rawTitle.replace(/\s*-\s*.*/, '').trim(),
+    rawTitle.replace(/\s*\(.*/, '').trim()
+  ].filter(Boolean)));
   const ctrl = new AbortController();
-  const to = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const params = new URLSearchParams();
-    if (goodArtist) params.set('artist_name', goodArtist);
-    if (title) params.set('track_name', title);
-    if (p.album) params.set('album_name', p.album);
-    if (p.duration) params.set('duration', String(p.duration));
-    let res = await fetch('https://lrclib.net/api/get?' + params.toString(), { signal: ctrl.signal });
-    if (res.ok) {
-      const data = await res.json();
-      if (data && (data.syncedLyrics || data.plainLyrics)) {
-        clearTimeout(to);
-        return { synced: data.syncedLyrics || '', plain: data.plainLyrics || '' };
+  const to = setTimeout(() => ctrl.abort(), 12000);
+  // Try LRCLIB for each candidate
+  for (const tt of titles) {
+    try {
+      const params = new URLSearchParams();
+      if (goodArtist) params.set('artist_name', goodArtist);
+      params.set('track_name', tt);
+      if (p.album) params.set('album_name', p.album);
+      if (p.duration) params.set('duration', String(p.duration));
+      let res = await fetch('https://lrclib.net/api/get?' + params.toString(), { signal: ctrl.signal });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && (data.syncedLyrics || data.plainLyrics)) {
+          clearTimeout(to);
+          return { synced: data.syncedLyrics || '', plain: data.plainLyrics || '' };
+        }
       }
-    } else {
+      // search
       const sp = new URLSearchParams();
       if (goodArtist) sp.set('artist_name', goodArtist);
-      if (title) sp.set('track_name', title);
+      sp.set('track_name', tt);
       res = await fetch('https://lrclib.net/api/search?' + sp.toString(), { signal: ctrl.signal });
       if (res.ok) {
         const arr = await res.json();
-        if (Array.isArray(arr) && arr.length && (arr[0].syncedLyrics || arr[0].plainLyrics)) {
-          clearTimeout(to);
-          return { synced: arr[0].syncedLyrics || '', plain: arr[0].plainLyrics || '' };
+        if (Array.isArray(arr) && arr.length) {
+          // pick first with lyrics
+          for (const item of arr) {
+            if (item.syncedLyrics || item.plainLyrics) {
+              clearTimeout(to);
+              return { synced: item.syncedLyrics || '', plain: item.plainLyrics || '' };
+            }
+          }
+        }
+      }
+    } catch (e) {}
+  }
+  // Title-only search (no artist)
+  try {
+    const sp = new URLSearchParams();
+    sp.set('track_name', titles[0] || rawTitle);
+    const res = await fetch('https://lrclib.net/api/search?' + sp.toString(), { signal: ctrl.signal });
+    if (res.ok) {
+      const arr = await res.json();
+      if (Array.isArray(arr) && arr.length) {
+        for (const item of arr) {
+          if (item.syncedLyrics || item.plainLyrics) {
+            clearTimeout(to);
+            return { synced: item.syncedLyrics || '', plain: item.plainLyrics || '' };
+          }
         }
       }
     }
   } catch (e) {}
   // Fallback: lyrics.ovh
-  try {
-    if (title) {
-      const url = 'https://api.lyrics.ovh/v1/' + encodeURIComponent(goodArtist || title) + '/' + encodeURIComponent(title);
-      const r = await fetch(url, { signal: ctrl.signal });
-      if (r.ok) {
-        const d = await r.json();
-        if (d && d.lyrics) {
-          clearTimeout(to);
-          return { synced: '', plain: d.lyrics };
+  for (const tt of titles) {
+    try {
+      if (goodArtist) {
+        const url = 'https://api.lyrics.ovh/v1/' + encodeURIComponent(goodArtist) + '/' + encodeURIComponent(tt);
+        const r = await fetch(url, { signal: ctrl.signal });
+        if (r.ok) {
+          const d = await r.json();
+          if (d && d.lyrics) {
+            clearTimeout(to);
+            return { synced: '', plain: d.lyrics };
+          }
         }
       }
-    }
-  } catch (e) {}
+    } catch (e) {}
+  }
   clearTimeout(to);
   return null;
 });
