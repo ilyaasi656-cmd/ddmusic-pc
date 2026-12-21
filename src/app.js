@@ -1813,8 +1813,50 @@
     return { synced: false, lines: lines.filter((l) => l.trim() !== '') };
   }
 
-  function lyricsToPlain(text) {
-    return String(text || '').split(/\r?\n/).map((line) => line.replace(/^\[\d{1,2}:\d{2}(?:\.\d{2,3})?\]\s*/, '')).join('\n').trim();
+  function parseLyrics(text) {
+    const lines = String(text || '').split(/\r?\n/);
+    const out = [];
+    let hasTime = false;
+    const re = /^\[(\d{1,2}):(\d{2})(?:\.(\d{2,3}))?\]\s*(.*)$/;
+    for (const raw of lines) {
+      const m = raw.match(re);
+      if (m) {
+        hasTime = true;
+        const min = parseInt(m[1], 10);
+        const sec = parseInt(m[2], 10);
+        const frac = m[3] ? parseInt(m[3].padEnd(3, '0'), 10) / 1000 : 0;
+        out.push({ time: min * 60 + sec + frac, text: m[4] });
+      } else if (raw.trim() !== '') {
+        out.push({ time: null, text: raw });
+      }
+    }
+    if (hasTime) return { synced: true, lines: out };
+    return { synced: false, lines: out };
+  }
+
+  function extractDominantColor(imgSrc) {
+    return new Promise((resolve) => {
+      if (!imgSrc) { resolve('#1a1a2e'); return; }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          const ctx = c.getContext('2d');
+          c.width = 24; c.height = 24;
+          ctx.drawImage(img, 0, 0, 24, 24);
+          const data = ctx.getImageData(0, 0, 24, 24).data;
+          let r = 0, g = 0, b = 0, n = 0;
+          for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i + 1]; b += data[i + 2]; n++; }
+          r = Math.round(r / n * 0.45);
+          g = Math.round(g / n * 0.45);
+          b = Math.round(b / n * 0.45);
+          resolve(`rgb(${r},${g},${b})`);
+        } catch (e) { resolve('#1a1a2e'); }
+      };
+      img.onerror = () => resolve('#1a1a2e');
+      img.src = imgSrc;
+    });
   }
 
   async function openLyrics() {
@@ -1822,14 +1864,11 @@
     if (!back) return;
     back.hidden = false;
     const t = currentTrack();
-    const art = $('#lyricsArt');
-    if (art) art.src = (t && t.cover) ? t.cover : '';
-    const titleEl = $('#lyricsTitle');
-    if (titleEl) titleEl.textContent = t ? (t.title || '') : 'كلمات الأغنية';
-    const artistEl = $('#lyricsArtist');
-    if (artistEl) artistEl.textContent = t ? (t.artist || '') : '';
     const body = $('#lyricsBody');
     if (body) body.innerHTML = 'جاري التحميل…';
+    // background color from album art
+    const color = await extractDominantColor(t && t.cover ? t.cover : '');
+    back.style.background = color;
     let text = '';
     if (t && t.lyrics) text = t.lyrics;
     if (!text && t) {
@@ -1843,10 +1882,23 @@
     }
     if (!text) {
       if (body) body.innerHTML = 'لا توجد كلمات.';
+      S.lyricsLines = [];
+      S.lyricsIsSynced = false;
       return;
     }
-    const plain = lyricsToPlain(text);
-    if (body) body.innerHTML = esc(plain) || 'لا توجد كلمات.';
+    const parsed = parseLyrics(text);
+    if (!body) return;
+    if (parsed.synced) {
+      S.lyricsIsSynced = true;
+      S.lyricsLines = parsed.lines;
+      body.innerHTML = parsed.lines.map((l, i) => `<div class="lrc-line" data-i="${i}">${esc(l.text) || '&nbsp;'}</div>`).join('');
+    } else {
+      S.lyricsIsSynced = false;
+      S.lyricsLines = [];
+      const plain = parsed.lines.map((l) => l.text).join('\n');
+      body.innerHTML = `<div class="plain">${esc(plain)}</div>`;
+    }
+    syncLyrics();
   }
 
   function closeLyrics() {
@@ -1864,7 +1916,7 @@
     let idx = -1;
     for (let i = 0; i < S.lyricsLines.length; i++) {
       const l = S.lyricsLines[i];
-      if (l.time !== null && l.time <= t + 0.3) idx = i;
+      if (l.time !== null && l.time <= t + 0.2) idx = i;
     }
     body.querySelectorAll('.lrc-line').forEach((el) => el.classList.remove('active'));
     if (idx >= 0) {

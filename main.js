@@ -409,12 +409,16 @@ function createWindow() {
 
 ipcMain.handle('lyrics:fetch', async (_e, payload) => {
   const p = payload || {};
+  const clean = (s) => String(s || '').replace(/\s*[\(\[][^(\[]*(official|lyrics|audio|video|mp3|pm|slowed|sped|music video|visualizer|clip|hd|4k)[^(\[]*[\)\]]/gi, '').trim();
+  const title = clean(p.title);
+  const artist = String(p.artist || '').trim();
+  const goodArtist = /unknown|غير معروف|various/i.test(artist) ? '' : artist;
   const ctrl = new AbortController();
   const to = setTimeout(() => ctrl.abort(), 8000);
   try {
     const params = new URLSearchParams();
-    if (p.artist) params.set('artist_name', p.artist);
-    if (p.title) params.set('track_name', p.title);
+    if (goodArtist) params.set('artist_name', goodArtist);
+    if (title) params.set('track_name', title);
     if (p.album) params.set('album_name', p.album);
     if (p.duration) params.set('duration', String(p.duration));
     let res = await fetch('https://lrclib.net/api/get?' + params.toString(), { signal: ctrl.signal });
@@ -426,8 +430,8 @@ ipcMain.handle('lyrics:fetch', async (_e, payload) => {
       }
     } else {
       const sp = new URLSearchParams();
-      if (p.artist) sp.set('artist_name', p.artist);
-      if (p.title) sp.set('track_name', p.title);
+      if (goodArtist) sp.set('artist_name', goodArtist);
+      if (title) sp.set('track_name', title);
       res = await fetch('https://lrclib.net/api/search?' + sp.toString(), { signal: ctrl.signal });
       if (res.ok) {
         const arr = await res.json();
@@ -440,8 +444,8 @@ ipcMain.handle('lyrics:fetch', async (_e, payload) => {
   } catch (e) {}
   // Fallback: lyrics.ovh
   try {
-    if (p.artist && p.title) {
-      const url = 'https://api.lyrics.ovh/v1/' + encodeURIComponent(p.artist) + '/' + encodeURIComponent(p.title);
+    if (title) {
+      const url = 'https://api.lyrics.ovh/v1/' + encodeURIComponent(goodArtist || title) + '/' + encodeURIComponent(title);
       const r = await fetch(url, { signal: ctrl.signal });
       if (r.ok) {
         const d = await r.json();
