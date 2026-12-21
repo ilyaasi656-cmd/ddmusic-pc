@@ -584,6 +584,17 @@
     const ratio = Math.min(Math.max((clientX - r.left) / r.width, 0), 1);
     audio.currentTime = ratio * audio.duration;
   }
+  function seekOverlay(el, clientX, clientY) {
+    if (!isFinite(audio.duration) || audio.duration <= 0) return;
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    let a = Math.atan2(clientX - cx, cy - clientY);
+    if (a < 0) a += Math.PI * 2;
+    let p = 1 - a / (Math.PI * 2);
+    if (p >= 0.999) p = 0;
+    audio.currentTime = p * audio.duration;
+  }
 
   function paintProgress() {
     const d = audio.duration;
@@ -1774,15 +1785,7 @@
     if (act === 'ov-shuffle') return toggleShuffle();
     if (act === 'ov-repeat') return toggleRepeat();
     if (act === 'ov-seek') {
-      if (!isFinite(audio.duration) || audio.duration <= 0) return;
-      const r = el.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      let a = Math.atan2(e.clientX - cx, cy - e.clientY);
-      if (a < 0) a += Math.PI * 2;
-      let p = 1 - a / (Math.PI * 2);
-      if (p >= 0.999) p = 0;
-      audio.currentTime = p * audio.duration;
+      seekOverlay(el, e.clientX, e.clientY);
       return;
     }
     if (act === 'ov-tap-prev') { prevTrack(); return; }
@@ -1960,7 +1963,16 @@
       if (sv) sv.value = v;
       paintPlayer();
     });
-    $('#seekBar').addEventListener('click', (e) => seekAt(e.currentTarget, e.clientX));
+    const sb = $('#seekBar');
+    if (sb) {
+      let dragging = false;
+      const start = (e) => { if (e.button !== 0) return; dragging = true; seekAt(sb, e.clientX); };
+      const move = (e) => { if (dragging) seekAt(sb, e.clientX); };
+      const end = () => { dragging = false; };
+      sb.addEventListener('mousedown', start);
+      document.addEventListener('mousemove', move);
+      document.addEventListener('mouseup', end);
+    }
 
     $('#searchBtn').addEventListener('click', () => {
       setView({ name: 'songs' });
@@ -3049,6 +3061,16 @@
     wirePlayer();
     try { startFootViz(); } catch (e) {}
     document.addEventListener('click', onClick);
+    document.addEventListener('mousedown', (e) => {
+      const el = e.target.closest('[data-act="ov-seek"]');
+      if (!el || e.button !== 0) return;
+      let dragging = true;
+      seekOverlay(el, e.clientX, e.clientY);
+      const move = (ev) => { if (dragging) seekOverlay(el, ev.clientX, ev.clientY); };
+      const up = () => { dragging = false; document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
+      document.addEventListener('mousemove', move);
+      document.addEventListener('mouseup', up);
+    });
 
     api.onProgress((p) => {
       S.scan = { done: p.done || 0, total: p.total || 0 };
