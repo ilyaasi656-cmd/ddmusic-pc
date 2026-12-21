@@ -1646,7 +1646,7 @@
     if (act === 'ov-sleep') return openSheet('sleep');
     if (act === 'ov-addpl') return openSheet('addpl');
     if (act === 'ov-queue') return openSheet('queue');
-    if (act === 'ov-lyrics') return openLyrics();
+    if (act === 'ov-lyrics' || act === 'lyrics') return openLyrics();
     if (act === 'ov-eq') return openEq();
     if (act === 'ov-fav') return toggleFavorite(S.current);
     if (act === 'ov-back10') {
