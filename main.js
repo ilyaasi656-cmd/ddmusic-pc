@@ -659,7 +659,11 @@ function createMiniWindow() {
     }
   });
   miniWin.loadFile(path.join(__dirname, 'src', 'mini.html'));
-  miniWin.once('ready-to-show', () => miniWin.show());
+  miniWin.once('ready-to-show', () => {
+    try { miniWin.setAlwaysOnTop(true, 'screen-saver'); } catch (e) {}
+    try { miniWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch (e) {}
+    miniWin.show();
+  });
   miniWin.on('closed', () => { miniWin = null; });
 }
 
