@@ -513,6 +513,25 @@ ipcMain.handle('lyrics:fetch', async (_e, payload) => {
   return null;
 });
 
+ipcMain.handle('online:search', async (_e, q) => {
+  try {
+    const url = 'https://api.deezer.com/search?q=' + encodeURIComponent(q || '') + '&limit=20';
+    const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    const j = await r.json();
+    return (j && j.data ? j.data : []).map((x) => ({
+      id: 'dz_' + x.id,
+      title: x.title,
+      artist: x.artist && x.artist.name,
+      album: x.album && x.album.title,
+      cover: x.album && (x.album.cover_medium || x.album.cover_small),
+      preview: x.preview,
+      duration: x.duration
+    }));
+  } catch (e) {
+    return [];
+  }
+});
+
 ipcMain.handle('app:init', async () => {
   return { state, tracks, scanning, progress };
 });

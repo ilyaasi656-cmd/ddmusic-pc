@@ -1037,6 +1037,14 @@
       paintSongsList();
     });
     if ($('#songsList')) paintSongsList();
+    const os = $('#onlineSearch');
+    if (os) {
+      let timer = null;
+      os.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => searchOnline(os.value), 450);
+      });
+    }
     ['edStart', 'edEnd', 'edFadeIn', 'edFadeOut', 'edVol'].forEach((id) => {
       const el = $('#' + id);
       if (el) el.addEventListener('input', () => { if (id === 'edStart' || id === 'edEnd') drawEditorWave(); });
@@ -1120,7 +1128,12 @@
         <select id="songsSort">${opts.map(([v, l]) => `<option value="${v}"${S.sort === v ? ' selected' : ''}>${L(l)}</option>`).join('')}</select>
       </div>
     </div>
-    <div class="tlist" id="songsList"></div>`;
+    <div class="tlist" id="songsList"></div>
+    <div class="online-search">
+      <h2>${L('بحث في الإنترنت (Deezer)')}</h2>
+      <div class="search"><span>${ICON.search}</span><input id="onlineSearch" placeholder="${L('ابحث عن أي أغنية…')}" /></div>
+      <div id="onlineResults"></div>
+    </div>`;
   }
 
   function paintSongsList() {
@@ -1135,6 +1148,31 @@
       : `<div class="empty small"><p>${L('لا نتائج.')}</p></div>`;
     const c = $('#songsCount');
     if (c) c.textContent = list.length === T.length ? String(T.length) : `${list.length} / ${T.length}`;
+  }
+
+  function addOnlineTrack(o) {
+    if (byId.has(o.id)) return byId.get(o.id);
+    const t = { id: o.id, title: o.title, artist: o.artist || '', album: o.album || '', duration: o.duration || 0, cover: o.cover || '', url: o.preview, online: true };
+    T.push(t);
+    byId.set(t.id, t);
+    return t;
+  }
+
+  async function searchOnline(q) {
+    const host = $('#onlineResults');
+    if (!host) return;
+    if (!q || !q.trim()) { host.innerHTML = ''; return; }
+    host.innerHTML = `<div class="empty small"><p>${L('جاري البحث…')}</p></div>`;
+    const res = await api.onlineSearch(q.trim());
+    if (!res || !res.length) { host.innerHTML = `<div class="empty small"><p>${L('لا نتائج.')}</p></div>`; return; }
+    host.innerHTML = res.map((o) => {
+      addOnlineTrack(o);
+      return `<div class="trow">
+        <span class="tart">${o.cover ? `<img class="art" src="${esc(o.cover)}" alt="" />` : `<span class="art ph">${ICON.note}</span>`}</span>
+        <span class="tmain"><b>${esc(o.title)}</b><small>${esc(o.artist || '')}${o.album ? ' · ' + esc(o.album) : ''} · 30s</small></span>
+        <button class="tplay" data-act="play-online" data-id="${esc(o.id)}" title="${L('تشغيل')}" data-i18n-title="${L('تشغيل')}">${ICON.play}</button>
+      </div>`;
+    }).join('');
   }
 
   function viewPlaylists() {
@@ -1660,6 +1698,11 @@
     if (act === 'ov-addpl') return openSheet('addpl');
     if (act === 'ov-queue') return openSheet('queue');
     if (act === 'ov-lyrics' || act === 'lyrics') return openLyrics();
+    if (act === 'play-online') {
+      const id = el.dataset.id;
+      if (id && byId.has(id)) load(id, true);
+      return;
+    }
     if (act === 'ov-eq') return openEq();
     if (act === 'ov-fav') return toggleFavorite(S.current);
     if (act === 'ov-back10') {
