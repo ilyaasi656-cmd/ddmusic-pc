@@ -21,7 +21,7 @@
 html, body {
   margin: 0;
   height: 100%;
-  background: transparent;
+  background: var(--bg);
   color: var(--text);
   font-family: "Segoe UI", Tahoma, "Noto Kufi Arabic", "Arial", sans-serif;
   font-size: 15px;
@@ -54,10 +54,9 @@ svg { width: 22px; height: 22px; fill: currentColor; display: block; }
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(900px 420px at 85% -10%, rgba(255, 90, 40, 0.12), transparent 60%),
-    radial-gradient(700px 380px at 5% -10%, rgba(160, 60, 200, 0.08), transparent 60%),
-    rgba(13, 13, 15, 0.55);
-  backdrop-filter: blur(2px);
+    radial-gradient(900px 420px at 85% -10%, rgba(255, 90, 40, 0.10), transparent 60%),
+    radial-gradient(700px 380px at 5% -10%, rgba(160, 60, 200, 0.07), transparent 60%),
+    var(--bg);
 }
 
 .topbar {

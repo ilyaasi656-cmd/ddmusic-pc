@@ -379,11 +379,10 @@ function createWindow() {
     height: 880,
     minWidth: 1000,
     minHeight: 640,
-    backgroundColor: '#00000000',
-    backgroundMaterial: 'acrylic',
+    backgroundColor: '#0d0d0f',
     roundedCorners: false,
     title: 'Ben music',
-    show: true,
+    show: false,
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'assets', 'icon.ico'),
     webPreferences: {
