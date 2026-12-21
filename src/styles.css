@@ -1947,7 +1947,7 @@ select {
 .lyrics-btns .pbtn { width: 44px; height: 44px; }
 .lyrics-btns .pbtn.main { width: 52px; height: 52px; background: var(--accent); border-color: var(--accent); color: #fff; }
 .lyrics-btns .pbtn.main:hover { filter: brightness(1.1); }
-.lyrics-btns .pbtn svg { width: 22px; height: 22px; }
+.lyrics-btns .pbtn svg { width: 22px; height: 22px; pointer-events: none; }
 .lyrics-art {
   width: 220px;
   height: 220px;
