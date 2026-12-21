@@ -65,7 +65,36 @@ svg { width: 22px; height: 22px; fill: currentColor; display: block; }
   justify-content: space-between;
   padding: 16px 34px 10px;
   flex: none;
+  -webkit-app-region: drag;
 }
+
+.topbar button,
+.topbar [data-act],
+.topbar input {
+  -webkit-app-region: no-drag;
+}
+
+.win-controls {
+  display: flex;
+  gap: 2px;
+  margin-inline-start: 12px;
+}
+
+.win-btn {
+  width: 40px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+
+.win-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.win-btn.close:hover { background: #c9302a; }
 
 .brand {
   display: flex;
