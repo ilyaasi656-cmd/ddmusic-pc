@@ -2007,6 +2007,7 @@
         if (back.hidden) return;
         if (e.target.closest('button, input, .lyrics-body, .bar, .lyrics-controls')) return;
         if (e.clientY > 140) return;
+        toast('drag start');
         drag = { startY: e.clientY, dragging: true };
       });
       window.addEventListener('mousemove', (e) => {
