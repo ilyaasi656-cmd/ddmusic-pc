@@ -213,7 +213,8 @@
     lyricsLines: [],
     lyricsIsSynced: false,
     lyricsPlain: '',
-    lyricsRaf: 0
+    lyricsRaf: 0,
+    lyricsActiveIdx: -1
   };
 
   /* ================= أدوات مساعدة ================= */
@@ -1902,6 +1903,7 @@
       const plain = parsed.lines.map((l) => l.text).join('\n');
       body.innerHTML = `<div class="plain">${esc(plain)}</div>`;
     }
+    S.lyricsActiveIdx = -1;
     syncLyrics();
     if (S.lyricsRaf) cancelAnimationFrame(S.lyricsRaf);
     const loop = () => { syncLyrics(); S.lyricsRaf = requestAnimationFrame(loop); };
@@ -1926,6 +1928,11 @@
       const l = S.lyricsLines[i];
       if (l.time !== null && l.time <= t + 0.5) idx = i;
     }
+    if (idx === S.lyricsActiveIdx) {
+      // still update highlight quickly but no scroll spam
+      return;
+    }
+    S.lyricsActiveIdx = idx;
     body.querySelectorAll('.lrc-line').forEach((el) => el.classList.remove('active'));
     if (idx >= 0) {
       const el = body.querySelector(`.lrc-line[data-i="${idx}"]`);
