@@ -537,15 +537,24 @@ ipcMain.handle('audius:search', async (_e, q) => {
     const url = 'https://api.audius.co/v1/tracks/search?query=' + encodeURIComponent(q || '') + '&app_name=benmusic&limit=20';
     const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
     const j = await r.json();
-    return (j && j.data ? j.data : []).map((x) => ({
-      id: 'au_' + x.track_id,
-      title: x.title,
-      artist: x.user && x.user.name,
-      album: '',
-      cover: x.artwork && (x.artwork['480x480'] || x.artwork['150x150']),
-      stream: 'https://api.audius.co/v1/tracks/' + x.track_id + '/stream?app_name=benmusic',
-      duration: x.duration
-    }));
+    const out = [];
+    for (const x of (j && j.data ? j.data : [])) {
+      let stream = 'https://api.audius.co/v1/tracks/' + x.track_id + '/stream?app_name=benmusic';
+      try {
+        const r = await fetch(stream, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(8000) });
+        if (r && r.url) stream = r.url;
+      } catch (e) {}
+      out.push({
+        id: 'au_' + x.track_id,
+        title: x.title,
+        artist: x.user && x.user.name,
+        album: '',
+        cover: x.artwork && (x.artwork['480x480'] || x.artwork['150x150']),
+        stream,
+        duration: x.duration
+      });
+    }
+    return out;
   } catch (e) {
     return [];
   }

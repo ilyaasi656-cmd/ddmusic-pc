@@ -461,7 +461,10 @@
     updateMediaSession(t);
     setAmbient(t.cover);
     if (autoplay) {
-      audio.play().then(() => markPlayed(t)).catch(() => toast(LF('تعذر تشغيل: {title}', { title: t.title })));
+      audio.play().then(() => markPlayed(t)).catch((e) => {
+        const msg = (audio.error && audio.error.message) ? audio.error.message : (e && e.message ? e.message : '');
+        toast(LF('تعذر تشغيل: {title} {msg}', { title: t.title, msg: msg }));
+      });
     }
     paintPlayer();
     if (overlayOpen) {
@@ -1128,12 +1131,12 @@
         <select id="songsSort">${opts.map(([v, l]) => `<option value="${v}"${S.sort === v ? ' selected' : ''}>${L(l)}</option>`).join('')}</select>
       </div>
     </div>
-    <div class="tlist" id="songsList"></div>
     <div class="online-search">
-      <h2>${L('بحث في الإنترنت (Deezer)')}</h2>
+      <h2>${L('بحث في الإنترنت')}</h2>
       <div class="search"><span>${ICON.search}</span><input id="onlineSearch" placeholder="${L('ابحث عن أي أغنية…')}" /></div>
       <div id="onlineResults"></div>
-    </div>`;
+    </div>
+    <div class="tlist" id="songsList"></div>`;
   }
 
   function paintSongsList() {
