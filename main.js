@@ -381,7 +381,6 @@ function createWindow() {
     minHeight: 640,
     backgroundColor: '#00000000',
     backgroundMaterial: 'acrylic',
-    frame: false,
     roundedCorners: false,
     title: 'Ben music',
     show: true,
@@ -408,11 +407,6 @@ function createWindow() {
     mainWin = null;
   });
 }
-
-ipcMain.handle('win:minimize', async () => { if (mainWin && !mainWin.isDestroyed()) mainWin.minimize(); });
-ipcMain.handle('win:toggleMaximize', async () => { if (!mainWin || mainWin.isDestroyed()) return; if (mainWin.isMaximized()) mainWin.unmaximize(); else mainWin.maximize(); });
-ipcMain.handle('win:close', async () => { if (mainWin && !mainWin.isDestroyed()) mainWin.close(); });
-ipcMain.handle('win:isMaximized', async () => !!(mainWin && !mainWin.isDestroyed() && mainWin.isMaximized()));
 
 ipcMain.handle('app:init', async () => {
   return { state, tracks, scanning, progress };

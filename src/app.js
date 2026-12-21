@@ -1838,9 +1838,6 @@
       });
     }
     $('#settingsBtn').addEventListener('click', () => openSettings());
-    const wmin = $('#winMin'); if (wmin) wmin.addEventListener('click', () => { try { api.winMinimize(); } catch (e) {} });
-    const wmax = $('#winMax'); if (wmax) wmax.addEventListener('click', () => { try { api.winToggleMaximize(); } catch (e) {} });
-    const wclose = $('#winClose'); if (wclose) wclose.addEventListener('click', () => { try { api.winClose(); } catch (e) {} });
 
     audio.addEventListener('play', () => {
       S.playing = true;
