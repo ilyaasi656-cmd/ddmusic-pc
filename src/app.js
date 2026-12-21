@@ -1170,6 +1170,7 @@
       api.audiusSearch ? api.audiusSearch(q.trim()) : Promise.resolve([]),
       api.onlineSearch ? api.onlineSearch(q.trim()) : Promise.resolve([])
     ]);
+    toast('Audius: ' + (au ? au.length : 0) + ' Deezer: ' + (dz ? dz.length : 0));
     let html = '';
     if (au && au.length) {
       html += `<div class="online-sec"><b>${L('أغاني كاملة (Audius)')}</b></div>`;
