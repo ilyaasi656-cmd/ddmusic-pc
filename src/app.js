@@ -1166,25 +1166,13 @@
     if (!host) return;
     if (!q || !q.trim()) { host.innerHTML = ''; return; }
     host.innerHTML = `<div class="empty small"><p>${L('جاري البحث…')}</p></div>`;
-    const [au, dz] = await Promise.all([
-      api.audiusSearch ? api.audiusSearch(q.trim()) : Promise.resolve([]),
-      api.onlineSearch ? api.onlineSearch(q.trim()) : Promise.resolve([])
-    ]);
-    toast('Audius: ' + (au ? au.length : 0) + ' Deezer: ' + (dz ? dz.length : 0));
+    const au = api.audiusSearch ? await api.audiusSearch(q.trim()) : [];
+    toast('Audius: ' + (au ? au.length : 0));
     let html = '';
     if (au && au.length) {
-      html += `<div class="online-sec"><b>${L('أغاني كاملة (Audius)')}</b></div>`;
       html += au.map((o) => { addOnlineTrack(o); return `<div class="trow">
         <span class="tart">${o.cover ? `<img class="art" src="${esc(o.cover)}" alt="" />` : `<span class="art ph">${ICON.note}</span>`}</span>
         <span class="tmain"><b>${esc(o.title)}</b><small>${esc(o.artist || '')} · ${L('كاملة')}</small></span>
-        <button class="tplay" data-act="play-online" data-id="${esc(o.id)}" title="${L('تشغيل')}">${ICON.play}</button>
-      </div>`; }).join('');
-    }
-    if (dz && dz.length) {
-      html += `<div class="online-sec"><b>${L('معاينات 30 ثانية (Deezer)')}</b></div>`;
-      html += dz.map((o) => { addOnlineTrack(o); return `<div class="trow">
-        <span class="tart">${o.cover ? `<img class="art" src="${esc(o.cover)}" alt="" />` : `<span class="art ph">${ICON.note}</span>`}</span>
-        <span class="tmain"><b>${esc(o.title)}</b><small>${esc(o.artist || '')}${o.album ? ' · ' + esc(o.album) : ''} · 30s</small></span>
         <button class="tplay" data-act="play-online" data-id="${esc(o.id)}" title="${L('تشغيل')}">${ICON.play}</button>
       </div>`; }).join('');
     }
