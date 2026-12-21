@@ -1873,7 +1873,10 @@
     if (body) body.innerHTML = 'جاري التحميل…';
     // background color from album art
     const color = await extractDominantColor(t && t.cover ? t.cover : '');
-    back.style.background = color;
+    back.style.background = 'linear-gradient(135deg, ' + color + ' 0%, #050508 100%)';
+    const art = $('#lyricsArt'); if (art) art.src = t && t.cover ? t.cover : '';
+    const titleEl = $('#lyricsTitle'); if (titleEl) titleEl.textContent = t ? t.title : 'كلمات الأغنية';
+    const artistEl = $('#lyricsArtist'); if (artistEl) artistEl.textContent = t ? (t.artist || '') : '';
     let text = '';
     if (t && t.lyrics) text = t.lyrics;
     if (!text && t) {
