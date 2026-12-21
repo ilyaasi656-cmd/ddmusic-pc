@@ -209,7 +209,10 @@
     scan: null,
     songsQuery: '',
     sort: 'title',
-    songsList: []
+    songsList: [],
+    lyricsLines: [],
+    lyricsIsSynced: false,
+    lyricsPlain: ''
   };
 
   /* ================= أدوات مساعدة ================= */
@@ -469,6 +472,7 @@
     }
     if (S.view.name === 'songs') paintSongsList();
     else if (S.view.name === 'collection' || S.view.name === 'home') renderView(false, false);
+    const lback2 = $('#lyricsBack'); if (lback2 && !lback2.hidden) openLyrics();
   }
 
   function playFrom(list, index) {
@@ -1788,6 +1792,95 @@
 
   /* ================= ربط المشغل ================= */
 
+  function parseLyrics(text) {
+    const lines = String(text || '').split(/\r?\n/);
+    const out = [];
+    let hasTime = false;
+    const re = /^\[(\d{1,2}):(\d{2})(?:\.(\d{2,3}))?\]\s*(.*)$/;
+    for (const raw of lines) {
+      const m = raw.match(re);
+      if (m) {
+        hasTime = true;
+        const min = parseInt(m[1], 10);
+        const sec = parseInt(m[2], 10);
+        const frac = m[3] ? parseInt(m[3].padEnd(3, '0'), 10) / 1000 : 0;
+        out.push({ time: min * 60 + sec + frac, text: m[4] });
+      } else if (raw.trim() !== '') {
+        out.push({ time: null, text: raw });
+      }
+    }
+    if (hasTime) return { synced: true, lines: out };
+    return { synced: false, lines: lines.filter((l) => l.trim() !== '') };
+  }
+
+  async function openLyrics() {
+    const back = $('#lyricsBack');
+    if (!back) return;
+    back.hidden = false;
+    const t = currentTrack();
+    const titleEl = $('#lyricsTitle');
+    if (titleEl) titleEl.textContent = t ? (t.title + (t.artist ? ' — ' + t.artist : '')) : 'كلمات الأغنية';
+    const body = $('#lyricsBody');
+    if (body) body.innerHTML = '<div class="empty small"><p>جاري التحميل…</p></div>';
+    S.lyricsLines = [];
+    S.lyricsIsSynced = false;
+    S.lyricsPlain = '';
+    let text = '';
+    if (t && t.lyrics) text = t.lyrics;
+    if (!text && t) {
+      try {
+        const r = await api.lyricsFetch({ artist: t.artist, title: t.title, album: t.album, duration: t.duration });
+        if (r) {
+          if (r.synced) text = r.synced;
+          else if (r.plain) text = r.plain;
+        }
+      } catch (e) {}
+    }
+    if (!text) {
+      if (body) body.innerHTML = '<div class="empty small"><p>لا توجد كلمات.</p></div>';
+      return;
+    }
+    const parsed = parseLyrics(text);
+    if (!body) return;
+    if (parsed.synced) {
+      S.lyricsIsSynced = true;
+      S.lyricsLines = parsed.lines;
+      body.innerHTML = parsed.lines.map((l, i) => `<div class="lrc-line" data-i="${i}">${esc(l.text) || '&nbsp;'}</div>`).join('');
+    } else {
+      S.lyricsIsSynced = false;
+      S.lyricsPlain = parsed.lines.join('\n');
+      body.innerHTML = `<div class="plain">${esc(S.lyricsPlain)}</div>`;
+    }
+    syncLyrics();
+  }
+
+  function closeLyrics() {
+    const back = $('#lyricsBack');
+    if (back) back.hidden = true;
+  }
+
+  function syncLyrics() {
+    if (!S.lyricsIsSynced) return;
+    const back = $('#lyricsBack');
+    if (!back || back.hidden) return;
+    const body = $('#lyricsBody');
+    if (!body) return;
+    const t = audio.currentTime || 0;
+    let idx = -1;
+    for (let i = 0; i < S.lyricsLines.length; i++) {
+      const l = S.lyricsLines[i];
+      if (l.time !== null && l.time <= t + 0.3) idx = i;
+    }
+    body.querySelectorAll('.lrc-line').forEach((el) => el.classList.remove('active'));
+    if (idx >= 0) {
+      const el = body.querySelector(`.lrc-line[data-i="${idx}"]`);
+      if (el) {
+        el.classList.add('active');
+        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      }
+    }
+  }
+
   function wirePlayer() {
     $('#playBtn').innerHTML = ICON.play;
     $('#prevBtn').innerHTML = ICON.prev;
@@ -1838,6 +1931,9 @@
       });
     }
     $('#settingsBtn').addEventListener('click', () => openSettings());
+    const lb = $('#lyricsBtn'); if (lb) lb.addEventListener('click', () => openLyrics());
+    const lcb = $('#lyricsCloseBtn'); if (lcb) lcb.addEventListener('click', () => closeLyrics());
+    const lback = $('#lyricsBack'); if (lback) lback.addEventListener('click', (e) => { if (e.target === lback) closeLyrics(); });
 
     audio.addEventListener('play', () => {
       S.playing = true;
@@ -1857,6 +1953,7 @@
     });
     audio.addEventListener('ended', onEnded);
     audio.addEventListener('timeupdate', paintProgress);
+    audio.addEventListener('timeupdate', () => { try { syncLyrics(); } catch (e) {} });
     audio.addEventListener('loadedmetadata', () => {
       const t = currentTrack();
       if (t && isFinite(audio.duration) && audio.duration > 0) {

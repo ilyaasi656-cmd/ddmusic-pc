@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('api', {
   saveEdited: (data, name) => ipcRenderer.invoke('audio:save', { data, name }),
   onProgress: (cb) => ipcRenderer.on('scan:progress', (_e, d) => cb(d)),
   onLibrary: (cb) => ipcRenderer.on('library:updated', (_e, d) => cb(d)),
+  lyricsFetch: (payload) => ipcRenderer.invoke('lyrics:fetch', payload),
   openMini: () => ipcRenderer.invoke('mini:open'),
   closeMini: () => ipcRenderer.invoke('mini:close'),
   miniAction: (action) => ipcRenderer.invoke('mini:action', action),

@@ -407,6 +407,32 @@ function createWindow() {
   });
 }
 
+ipcMain.handle('lyrics:fetch', async (_e, payload) => {
+  const p = payload || {};
+  try {
+    const params = new URLSearchParams();
+    if (p.artist) params.set('artist_name', p.artist);
+    if (p.title) params.set('track_name', p.title);
+    if (p.album) params.set('album_name', p.album);
+    if (p.duration) params.set('duration', String(p.duration));
+    let res = await fetch('https://lrclib.net/api/get?' + params.toString());
+    if (!res.ok) {
+      const sp = new URLSearchParams();
+      if (p.artist) sp.set('artist_name', p.artist);
+      if (p.title) sp.set('track_name', p.title);
+      res = await fetch('https://lrclib.net/api/search?' + sp.toString());
+      if (!res.ok) return null;
+      const arr = await res.json();
+      if (!Array.isArray(arr) || !arr.length) return null;
+      return { synced: arr[0].syncedLyrics || '', plain: arr[0].plainLyrics || '' };
+    }
+    const data = await res.json();
+    return { synced: data.syncedLyrics || '', plain: data.plainLyrics || '' };
+  } catch (e) {
+    return null;
+  }
+});
+
 ipcMain.handle('app:init', async () => {
   return { state, tracks, scanning, progress };
 });

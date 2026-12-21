@@ -1863,3 +1863,40 @@ select {
 
 .set-page-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 22px; }
 .set-page-head h1 { margin: 0; font-size: 26px; font-weight: 800; }
+
+/* Lyrics overlay */
+.lyrics-back {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+}
+.lyrics {
+  width: min(520px, 90vw);
+  max-height: 80vh;
+  background: var(--panel);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.lyrics-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.lyrics-title { font-weight: 700; }
+.lyrics-body {
+  padding: 18px;
+  overflow-y: auto;
+  line-height: 1.9;
+  font-size: 16px;
+}
+.lyrics-body .lrc-line { padding: 4px 0; color: var(--muted); transition: color 0.2s, font-size 0.2s; }
+.lyrics-body .lrc-line.active { color: var(--text); font-weight: 700; }
+.lyrics-body .plain { white-space: pre-wrap; }
