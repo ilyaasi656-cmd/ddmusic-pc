@@ -1048,11 +1048,16 @@ function saveCloud() {
   } catch (e) {}
 }
 // معرّف تطبيق Google مدمج داخل التطبيق (يُضبط مرة واحدة عند البناء) حتى لا يراه المستخدم.
-const BUILTIN_GOOGLE_CLIENT_ID = '';
+const BUILTIN_GOOGLE_CLIENT_ID = '613775420275-74g46kbn78om1d4ohcnurj9e7rm64nir.apps.googleusercontent.com';
+const BUILTIN_GOOGLE_CLIENT_SECRET = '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';
 function cloudClientId() {
   const saved = String(cloud.clientId || '').trim();
   const env = String(process.env.BEN_GOOGLE_CLIENT_ID || '').trim();
   return saved || env || String(BUILTIN_GOOGLE_CLIENT_ID || '').trim();
+}
+function cloudClientSecret() {
+  const env = String(process.env.BEN_GOOGLE_CLIENT_SECRET || '').trim();
+  return env || String(BUILTIN_GOOGLE_CLIENT_SECRET || '').trim();
 }
 function cloudStatus() {
   const s = cloud.session;
@@ -1108,7 +1113,7 @@ async function cloudRefresh() {
   const cid = cloudClientId();
   const rt = cloud.session && cloud.session.refresh_token;
   if (!cid || !rt) throw new Error('انتهت الجلسة، سجّل الدخول مرة أخرى');
-  const j = await googleToken({ client_id: cid, refresh_token: rt, grant_type: 'refresh_token' });
+  const j = await googleToken({ client_id: cid, client_secret: cloudClientSecret(), refresh_token: rt, grant_type: 'refresh_token' });
   if (!cloudSetSession(j)) throw new Error('تعذر تجديد الجلسة');
 }
 async function cloudEnsure() {
@@ -1329,7 +1334,7 @@ ipcMain.handle('cloud:signin', async () => {
         if (!code || st !== state) { page('طلب غير صالح'); finish({ ok: false, error: 'طلب غير صالح' }); return; }
         page('تم تسجيل الدخول بنجاح');
         try {
-          const j = await googleToken({ code, client_id: cid, code_verifier: verifier, redirect_uri: redirectUri, grant_type: 'authorization_code' });
+          const j = await googleToken({ code, client_id: cid, client_secret: cloudClientSecret(), code_verifier: verifier, redirect_uri: redirectUri, grant_type: 'authorization_code' });
           cloudSetSession(j);
           finish({ ok: true, status: cloudStatus() });
         } catch (e) {
