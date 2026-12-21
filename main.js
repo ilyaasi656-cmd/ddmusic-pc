@@ -532,6 +532,25 @@ ipcMain.handle('online:search', async (_e, q) => {
   }
 });
 
+ipcMain.handle('audius:search', async (_e, q) => {
+  try {
+    const url = 'https://api.audius.co/v1/tracks/search?query=' + encodeURIComponent(q || '') + '&app_name=benmusic&limit=20';
+    const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    const j = await r.json();
+    return (j && j.data ? j.data : []).map((x) => ({
+      id: 'au_' + x.track_id,
+      title: x.title,
+      artist: x.user && x.user.name,
+      album: '',
+      cover: x.artwork && (x.artwork['480x480'] || x.artwork['150x150']),
+      stream: 'https://api.audius.co/v1/tracks/' + x.track_id + '/stream?app_name=benmusic',
+      duration: x.duration
+    }));
+  } catch (e) {
+    return [];
+  }
+});
+
 ipcMain.handle('app:init', async () => {
   return { state, tracks, scanning, progress };
 });

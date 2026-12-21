@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('api', {
   onLibrary: (cb) => ipcRenderer.on('library:updated', (_e, d) => cb(d)),
   lyricsFetch: (payload) => ipcRenderer.invoke('lyrics:fetch', payload),
   onlineSearch: (q) => ipcRenderer.invoke('online:search', q),
+  audiusSearch: (q) => ipcRenderer.invoke('audius:search', q),
   openMini: () => ipcRenderer.invoke('mini:open'),
   closeMini: () => ipcRenderer.invoke('mini:close'),
   miniAction: (action) => ipcRenderer.invoke('mini:action', action),
