@@ -1890,6 +1890,18 @@
       return;
     }
     const parsed = parseLyrics(text);
+    // Scale synced lyrics to match audio duration (helps slowed/sped-up versions)
+    if (parsed.synced && t) {
+      const dur = (audio.duration && isFinite(audio.duration) && audio.duration > 0) ? audio.duration : (t.duration || 0);
+      const times = parsed.lines.filter((l) => l.time !== null).map((l) => l.time);
+      const last = times.length ? Math.max.apply(null, times) : 0;
+      if (dur > 0 && last > 0) {
+        const ratio = dur / last;
+        if (ratio > 0.75 && ratio < 1.35 && Math.abs(ratio - 1) > 0.04) {
+          parsed.lines = parsed.lines.map((l) => (l.time === null ? l : Object.assign({}, l, { time: l.time * ratio })));
+        }
+      }
+    }
     if (!body) return;
     if (parsed.synced) {
       S.lyricsIsSynced = true;
