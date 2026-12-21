@@ -1176,8 +1176,8 @@
     toast('Audius: ' + (au ? au.length : 0));
     let html = '';
     if (au && au.length) {
-      html += au.map((o) => { addOnlineTrack(o); return `<div class="trow">
-        <span class="tart">${o.cover ? `<img class="art" src="${esc(o.cover)}" alt="" />` : `<span class="art ph">${ICON.note}</span>`}</span>
+      html += au.map((o) => { addOnlineTrack(o); return `<div class="trow online-row" data-act="play-online" data-id="${esc(o.id)}" style="cursor:pointer">
+        <span class="tart" data-act="play-online" data-id="${esc(o.id)}">${o.cover ? `<img class="art" src="${esc(o.cover)}" alt="" />` : `<span class="art ph">${ICON.note}</span>`}</span>
         <span class="tmain"><b>${esc(o.title)}</b><small>${esc(o.artist || '')} · ${L('كاملة')}</small></span>
         <button class="tplay" data-act="play-online" data-id="${esc(o.id)}" title="${L('تشغيل')}">${ICON.play}</button>
       </div>`; }).join('');

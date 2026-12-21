@@ -476,23 +476,39 @@ ipcMain.handle('lyrics:fetch', async (_e, payload) => {
       }
     } catch (e) {}
   }
-  // Title-only search (no artist)
-  try {
-    const sp = new URLSearchParams();
-    sp.set('track_name', titles[0] || rawTitle);
-    const res = await fetch('https://lrclib.net/api/search?' + sp.toString(), { signal: ctrl.signal });
-    if (res.ok) {
-      const arr = await res.json();
-      if (Array.isArray(arr) && arr.length) {
-        for (const item of arr) {
-          if (item.syncedLyrics || item.plainLyrics) {
-            clearTimeout(to);
-            return { synced: item.syncedLyrics || '', plain: item.plainLyrics || '' };
-          }
-        }
+  // Title-only / free-text search (handles wrong uploader names on online tracks)
+  const pickBest = (arr) => {
+    const withL = (arr || []).filter((it) => it && (it.syncedLyrics || it.plainLyrics));
+    if (!withL.length) return null;
+    const dur = Number(p.duration) || 0;
+    withL.sort((a, b) => {
+      const da = dur ? Math.abs((Number(a.duration) || 0) - dur) : 0;
+      const db = dur ? Math.abs((Number(b.duration) || 0) - dur) : 0;
+      return da - db;
+    });
+    const it = withL[0];
+    return { synced: it.syncedLyrics || '', plain: it.plainLyrics || '' };
+  };
+  for (const tt of titles) {
+    try {
+      const sp = new URLSearchParams();
+      sp.set('track_name', tt);
+      const res = await fetch('https://lrclib.net/api/search?' + sp.toString(), { signal: ctrl.signal });
+      if (res.ok) {
+        const arr = await res.json();
+        const best = pickBest(arr);
+        if (best) { clearTimeout(to); return best; }
       }
-    }
-  } catch (e) {}
+      const sq = new URLSearchParams();
+      sq.set('q', (tt + ' ' + (goodArtist || '')).trim());
+      const res2 = await fetch('https://lrclib.net/api/search?' + sq.toString(), { signal: ctrl.signal });
+      if (res2.ok) {
+        const arr2 = await res2.json();
+        const best2 = pickBest(arr2);
+        if (best2) { clearTimeout(to); return best2; }
+      }
+    } catch (e) {}
+  }
   // Fallback: lyrics.ovh
   for (const tt of titles) {
     try {
@@ -537,40 +553,35 @@ ipcMain.handle('audius:search', async (_e, q) => {
     const url = 'https://api.audius.co/v1/tracks/search?query=' + encodeURIComponent(q || '') + '&app_name=benmusic&limit=20';
     const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
     const j = await r.json();
-    const terms = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const qn = String(q || '').toLowerCase().trim();
+    const terms = qn.split(/\s+/).filter(Boolean);
     const seen = new Set();
-    const out = [];
+    const rows = [];
     for (const x of (j && j.data ? j.data : [])) {
       const title = String(x.title || '');
       const artist = String((x.user && x.user.name) || '');
       const hay = (title + ' ' + artist).toLowerCase();
-      if (terms.length && !terms.every((t) => hay.includes(t))) continue;
       const key = (title + '|' + artist).toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
-      const stream = 'https://api.audius.co/v1/tracks/' + x.track_id + '/stream?app_name=benmusic';
-      out.push({
-        id: 'au_' + x.track_id,
-        title,
-        artist,
-        album: '',
-        cover: x.artwork && (x.artwork['480x480'] || x.artwork['150x150']),
-        stream,
-        duration: x.duration
-      });
-      if (out.length >= 15) break;
+      const tl = title.toLowerCase();
+      let score = 0;
+      if (tl === qn) score += 100;
+      else if (tl.startsWith(qn)) score += 60;
+      else if (tl.includes(qn)) score += 30;
+      else if (terms.length && terms.every((t) => hay.includes(t))) score += 15;
+      if (terms.length && terms.every((t) => hay.includes(t))) score += 20;
+      rows.push({ x, title, artist, score, pop: Number(x.play_count) || 0 });
     }
-    if (out.length === 0) {
-      for (const x of (j && j.data ? j.data : [])) {
-        const title = String(x.title || '');
-        const artist = String((x.user && x.user.name) || '');
-        const key = (title + '|' + artist).toLowerCase();
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const stream = 'https://api.audius.co/v1/tracks/' + x.track_id + '/stream?app_name=benmusic';
-        out.push({ id: 'au_' + x.track_id, title, artist, album: '', cover: x.artwork && (x.artwork['480x480'] || x.artwork['150x150']), stream, duration: x.duration });
-        if (out.length >= 15) break;
-      }
+    rows.sort((a, b) => (b.score - a.score) || (b.pop - a.pop));
+    let filtered = rows.filter((r) => r.score > 0);
+    if (!filtered.length) filtered = rows;
+    const out = [];
+    for (const r of filtered) {
+      const x = r.x;
+      const stream = 'https://api.audius.co/v1/tracks/' + x.track_id + '/stream?app_name=benmusic';
+      out.push({ id: 'au_' + x.track_id, title: r.title, artist: r.artist, album: '', cover: x.artwork && (x.artwork['480x480'] || x.artwork['150x150']), stream, duration: x.duration, plays: r.pop });
+      if (out.length >= 15) break;
     }
     return out;
   } catch (e) {
