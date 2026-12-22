@@ -307,6 +307,7 @@
     if (o.artist) t.artist = o.artist;
     if (o.album) t.album = o.album;
     if (o.cover) t.cover = o.cover;
+    if (o.lyrics) t.lyrics = o.lyrics;
   }
 
   /* ================= قوائم المكتبة ================= */
@@ -2064,8 +2065,15 @@
         save();
         return;
       }
-      let offset = onset - firstLyric;
+            let offset = onset - firstLyric;
       if (!isFinite(offset)) return;
+      // لا تقم بمحاذاة كبيرة: الأغاني ذات مقدمة (intro) would break sync
+      if (Math.abs(offset) > 10) {
+        if (!ST.lyricsOffsets) ST.lyricsOffsets = {};
+        ST.lyricsOffsets[t.id] = 0;
+        save();
+        return;
+      }
       offset = Math.max(-90, Math.min(90, Math.round(offset)));
       if (!ST.lyricsOffsets) ST.lyricsOffsets = {};
       ST.lyricsOffsets[t.id] = offset;
@@ -2180,7 +2188,10 @@
       const dur = (audio.duration && isFinite(audio.duration) && audio.duration > 0) ? audio.duration : (t.duration || 0);
       const times = parsed.lines.filter((l) => l.time !== null).map((l) => l.time);
       const last = times.length ? Math.max.apply(null, times) : 0;
-      if (dur > 0 && last > dur + 0.25) {
+      // Only compress when the LRC is a slightly longer version (same pacing,
+      // trimmed ending). If the LRC is much longer than the audio, it is a
+      // different version: keep original timing to avoid too-fast scrolling.
+      if (dur > 0 && last > dur + 0.25 && last <= dur * 1.25) {
         const ratio = dur / last;
         parsed.lines = parsed.lines.map((l) => (l.time === null ? l : Object.assign({}, l, { time: l.time * ratio })));
       }

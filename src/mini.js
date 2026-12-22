@@ -31,39 +31,64 @@
     }
   }
 
-  $('#playBtn').addEventListener('click', () => api.miniAction('togglePlay'));
-  $('#prevBtn').addEventListener('click', () => api.miniAction('prevTrack'));
-  $('#nextBtn').addEventListener('click', () => api.miniAction('nextTrack'));
-  $('#shuffleBtn').addEventListener('click', () => api.miniAction('toggleShuffle'));
-  $('#repeatBtn').addEventListener('click', () => api.miniAction('toggleRepeat'));
-  $('#closeBtn').addEventListener('click', () => api.closeMini());
+  let lastAct = 0;
+  function act(a) {
+    const now = Date.now();
+    if (now - lastAct < 300) return;
+    lastAct = now;
+    try { api.miniAction(a); } catch (e) {}
+  }
+  function bindBtn(id, a) {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener('mousedown', (e) => { e.stopPropagation(); });
+    el.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); act(a); });
+  }
+  bindBtn('#playBtn', 'togglePlay');
+  bindBtn('#prevBtn', 'prevTrack');
+  bindBtn('#nextBtn', 'nextTrack');
+  bindBtn('#shuffleBtn', 'toggleShuffle');
+  bindBtn('#repeatBtn', 'toggleRepeat');
+  const cb = $('#closeBtn');
+  if (cb) { cb.addEventListener('mousedown', (e) => e.stopPropagation()); cb.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); try { api.closeMini(); } catch (x) {} }); }
 
   const bar = document.querySelector('.bar');
   const dockIcon = document.getElementById('tabIcon');
   let dragging = false;
   let moved = false;
+  let dragStarted = false;
   let justDragged = false;
   function startDrag(e) {
     if (e.button !== 0) return;
     if (e.target.closest('button') && e.target !== dockIcon) return;
     dragging = true;
     moved = false;
-    api.miniDragStart(e.screenX, e.screenY);
+    dragStarted = false;
+    // when collapsed, don't start main drag until actually moving (allow click to expand)
+    if (!collapsed) {
+      dragStarted = true;
+      api.miniDragStart(e.screenX, e.screenY);
+    }
     e.preventDefault();
   }
   function onMove(e) {
     if (!dragging) return;
     moved = true;
+    if (!dragStarted) {
+      dragStarted = true;
+      api.miniDragStart(e.screenX, e.screenY);
+    }
     api.miniDragMove(e.screenX, e.screenY);
   }
   function onUp() {
     if (!dragging) return;
     dragging = false;
-    api.miniDragEnd();
-    if (moved) {
+    if (dragStarted) {
+      api.miniDragEnd();
       justDragged = true;
       setTimeout(() => { justDragged = false; }, 150);
     }
+    dragStarted = false;
   }
   if (bar) {
     bar.addEventListener('mousedown', startDrag);
@@ -75,16 +100,19 @@
   document.addEventListener('mouseup', onUp);
 
   let collapsed = false;
+  let lastToggle = 0;
   function setCollapsed(v, edge) {
     collapsed = !!v;
+    lastToggle = Date.now();
     document.body.classList.toggle('collapsed', collapsed);
     ['edge-left','edge-right','edge-top','edge-bottom'].forEach((c) => document.body.classList.remove(c));
-    if (collapsed && edge) document.body.classList.add('edge-' + edge);
+    if (edge) document.body.classList.add('edge-' + edge);
   }
   try { api.onMiniCollapsed((d) => setCollapsed(d && d.collapsed, d && d.edge)); } catch (e) {}
-  // click collapsed tab -> expand (animated in main)
+  // click collapsed tab -> expand (animated in main); guarded against drag/animation
   document.addEventListener('click', (e) => {
     if (!collapsed || justDragged) return;
+    if (Date.now() - lastToggle < 480) return;
     try { api.miniExpand(); } catch (err) {}
   }, true);
 
