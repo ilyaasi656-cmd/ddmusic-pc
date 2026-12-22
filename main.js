@@ -12,6 +12,9 @@ const { pathToFileURL } = require('node:url');
 
 // لا تحفظ أغاني الإنترنت في كاش الجهاز إلا عند الضغط على زر التنزيل.
 app.commandLine.appendSwitch('disable-http-cache');
+// تخفيف استهلاك الذاكرة (بدون تغيير تجربة الاستخدام).
+app.commandLine.appendSwitch('disable-features', 'TranslateUI,Spellcheck');
+app.commandLine.appendSwitch('js-flags', '--max-old-space-size=256');
 
 // بروتوكول محلي آمن لبث أغاني يوتيوب بدون كاش.
 protocol.registerSchemesAsPrivileged([{
@@ -364,6 +367,14 @@ async function scanAll() {
     await Promise.all(Array.from({ length: Math.min(6, Math.max(1, total)) }, worker));
 
     tracks = out.filter(Boolean);
+    // ممنوع أي نسخة مطابقة للمحتوى: احذف المكرر فورًا.
+    try {
+      const removedDup = removeIdenticalDuplicates();
+      if (removedDup.length) {
+        const rs = new Set(removedDup.map((p) => p.toLowerCase()));
+        tracks = tracks.filter((t) => !rs.has(String(t.path).toLowerCase()));
+      }
+    } catch (e) {}
     problems = bad;
     writeCache();
 
@@ -675,16 +686,18 @@ ipcMain.handle('ytm:search', async (_e, q) => {
       if (/official\s*(audio|video)/i.test(String(e.title || ''))) score += 15;
       if (/\baudio\b/i.test(String(e.title || ''))) score += 8;
       const remixRe = /\b(remix|rmx|mashup|bootleg|cover|rework|flip|slowed|sped\s*up|nightcore|8d|instrumental|karaoke|live|reaction|remake|tiktok)\b/i;
-      if (remixRe.test(String(e.title || '')) && !remixRe.test(qn)) score -= 60;
+      const original = !(remixRe.test(String(e.title || '')) && !remixRe.test(qn));
+      if (!original) score -= 50;
       const pop = Number(e.view_count) || 0;
-      rows.push({ e, title, artist, score, pop });
+      rows.push({ e, title, artist, score, pop, original });
     }
-    rows.sort((a, b) => (b.score - a.score) || (b.pop - a.pop));
-    let good = rows.filter((r) => r.score > 0);
+    rows.sort((a, b) => (Number(b.original) - Number(a.original)) || (b.score - a.score) || (b.pop - a.pop));
+    let good = rows.filter((r) => r.score > -40);
     if (!good.length) good = rows;
     const thumbs = (e) => {
       const list = (e.thumbnails || []).filter((t) => t && t.url);
-      return list.length ? list[list.length - 1].url : ('https://i.ytimg.com/vi/' + e.id + '/hqdefault.jpg');
+      const u = list.length ? list[list.length - 1].url : ('https://i.ytimg.com/vi/' + e.id + '/mqdefault.jpg');
+       return String(u).replace('hqdefault', 'mqdefault');
     };
     return good.slice(0, 15).map((r) => ({
       id: 'yt_' + r.e.id,
@@ -695,10 +708,442 @@ ipcMain.handle('ytm:search', async (_e, q) => {
       cover: thumbs(r.e),
       duration: Number(r.e.duration) || 0,
       stream: 'benmedia://yt/' + r.e.id,
-      plays: r.pop
+      plays: r.pop,
+      original: !!r.original
     }));
   } catch (e) {
     return [];
+  }
+});
+
+/* ================= قسم الاستكشاف (ترند / Spotify / مقترحات) ================= */
+
+const discoverCacheFile = () => path.join(app.getPath('userData'), 'discover-cache.json');
+let discoverBusy = false;
+let discoverPool = null;
+const DISCOVER_BATCH = 10;
+const DISCOVER_POOL = 60;
+
+function decodeEnt(s) {
+  return String(s || '')
+    .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n)));
+}
+
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length);
+  let idx = 0;
+  const worker = async () => {
+    while (idx < items.length) {
+      const i = idx++;
+      try { out[i] = await fn(items[i], i); } catch (e) { out[i] = null; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+async function ytVideoIdFor(q) {
+  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
+  const query = String(q || '').trim();
+  if (!query) return '';
+  const body = JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: '2.20240726.00.00', hl: 'en', gl: 'US' } }, query });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch('https://www.youtube.com/youtubei/v1/search?key=AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8&prettyPrint=false', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'user-agent': ua },
+        body,
+        signal: AbortSignal.timeout(8000)
+      });
+      if (r.ok) {
+        const h = await r.text();
+        const m = h.match(/"videoId":"([A-Za-z0-9_-]{11})"/);
+        if (m) return m[1];
+      }
+    } catch (e) {}
+    if (attempt === 0) {
+      // بديل: صفحة نتائج يوتيوب العادية
+      try {
+        const r = await fetch('https://www.youtube.com/results?search_query=' + encodeURIComponent(query), {
+          headers: { 'user-agent': ua, 'accept-language': 'en-US,en;q=0.9' },
+          signal: AbortSignal.timeout(7000)
+        });
+        if (r.ok) {
+          const h = await r.text();
+          const m = h.match(/"videoId":"([A-Za-z0-9_-]{11})"/);
+          if (m) return m[1];
+        }
+      } catch (e) {}
+    }
+  }
+  return '';
+}
+
+const resolveMem = new Map();
+async function resolveDiscoverItems(list) {
+  const resolved = await mapLimit(list || [], 8, async (x) => {
+    const cacheKey = ((x.artist || '') + '|' + (x.title || '')).toLowerCase();
+    let vid = x.videoId || (resolveMem.get(cacheKey) || '');
+    if (!vid) {
+      const q = ((x.artist ? x.artist + ' ' : '') + x.title).trim();
+      vid = (await ytVideoIdFor(q)) || (x.title ? await ytVideoIdFor(String(x.title)) : '');
+      if (vid) {
+        if (resolveMem.size > 600) resolveMem.delete(resolveMem.keys().next().value);
+        resolveMem.set(cacheKey, vid);
+      }
+    }
+    if (!vid) {
+      if (x && x.preview) {
+        const pid = x.id ? ('dz_' + x.id) : ('dz_' + (x.title || '').replace(/\s+/g, '_'));
+        return {
+          id: pid,
+          videoId: '',
+          title: x.title,
+          artist: x.artist || '',
+          album: x.album || '',
+          cover: x.cover || '',
+          duration: Number(x.duration) || 0,
+          stream: x.preview,
+          plays: 0,
+          original: true,
+          rank: Number(x.rank) || 0
+        };
+      }
+      return null;
+    }
+    return {
+      id: 'yt_' + vid,
+      videoId: vid,
+      title: x.title,
+      artist: x.artist || '',
+      album: x.album || '',
+      cover: 'https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg',
+      duration: Number(x.duration) || 0,
+      stream: 'benmedia://yt/' + vid,
+      plays: 0,
+      original: true,
+      rank: Number(x.rank) || 0
+    };
+  });
+  return resolved.filter(Boolean);
+}
+
+async function deezerChart(limit) {
+  const r = await fetch('https://api.deezer.com/chart/0/tracks?limit=' + limit, { signal: AbortSignal.timeout(12000) });
+  if (!r.ok) throw new Error('deezer http ' + r.status);
+  const j = await r.json();
+  return (j.data || []).slice(0, limit).map((x, i) => ({
+    rank: i + 1,
+    title: String(x.title || ''),
+    artist: (x.artist && x.artist.name) || '',
+    duration: Number(x.duration) || 0,
+    preview: String(x.preview || '')
+  }));
+}
+
+async function spotifyChart(limit) {
+  const r = await fetch('https://kworb.net/spotify/country/global_daily.html', {
+    headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36' },
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!r.ok) throw new Error('kworb http ' + r.status);
+  const h = await r.text();
+  const out = [];
+  const re = /<td class="text mp"><div><a[^>]*>([^<]+)<\/a> - <a[^>]*>([^<]+)<\/a><\/div><\/td>/g;
+  let m;
+  while ((m = re.exec(h)) && out.length < limit) {
+    out.push({ rank: out.length + 1, artist: decodeEnt(m[1]), title: decodeEnt(m[2]) });
+  }
+  return out;
+}
+
+function topArtistNames(limit) {
+  const scores = new Map();
+  const fav = state.favorites || {};
+  const plays = state.plays || {};
+  const lastId = state.last && state.last.id;
+  for (const t of (tracks || [])) {
+    const name = String(t.artist || '').trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    const cur = scores.get(key) || { name, score: 0 };
+    const p = plays[t.id];
+    cur.score += (p && Number(p.count)) || 0;
+    if (fav[t.id]) cur.score += 3;
+    if (t.id === lastId) cur.score += 2;
+    scores.set(key, cur);
+  }
+  return [...scores.values()].filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, limit).map((x) => x.name);
+}
+
+async function dzJson(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error('deezer http ' + r.status);
+  return r.json();
+}
+
+function normSongKey(title, artist) {
+  return (String(title || '') + '|' + String(artist || '')).toLowerCase().replace(/[^a-z0-9\u0600-\u06ff|]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+async function suggestionsRaw(limit) {
+  const known = new Set((tracks || []).map((t) => normSongKey(t.title, t.artist)));
+  const top = topArtistNames(3);
+  const seen = new Set();
+  const cands = [];
+  const push = (title, artist, duration) => {
+    const k = normSongKey(title, artist);
+    if (!title || !artist || seen.has(k) || known.has(k)) return;
+    seen.add(k);
+    cands.push({ title: String(title), artist: String(artist), duration: Number(duration) || 0 });
+  };
+  const sources = top.length ? top : [];
+  for (const name of sources) {
+    try {
+      const s = await dzJson('https://api.deezer.com/search/artist?q=' + encodeURIComponent(name) + '&limit=1');
+      const aid = s.data && s.data[0] && s.data[0].id;
+      if (!aid) continue;
+      const rel = await dzJson('https://api.deezer.com/artist/' + aid + '/related?limit=5');
+      const related = (rel.data || []).slice(0, 3);
+      for (const ra of related) {
+        try {
+          const tp = await dzJson('https://api.deezer.com/artist/' + ra.id + '/top?limit=3');
+          for (const tr of (tp.data || [])) push(tr.title, (tr.artist && tr.artist.name) || ra.name, tr.duration);
+        } catch (e) {}
+      }
+    } catch (e) {}
+  }
+  if (cands.length < limit) {
+    try {
+      const chart = await deezerChart(limit * 2);
+      for (const c of chart) push(c.title, c.artist, c.duration);
+    } catch (e) {}
+  }
+  // خلط خفيف حتى لا تكون كل الاقتراحات من فنان واحد
+  const out = [];
+  const buckets = new Map();
+  for (const c of cands) {
+    const k = c.artist.toLowerCase();
+    if (!buckets.has(k)) buckets.set(k, []);
+    buckets.get(k).push(c);
+  }
+  const lists = [...buckets.values()];
+  let added = true;
+  while (out.length < limit && added) {
+    added = false;
+    for (const l of lists) {
+      if (l.length && out.length < limit) { out.push(l.shift()); added = true; }
+    }
+  }
+  return out.slice(0, limit).map((c, i) => ({ rank: i + 1, title: c.title, artist: c.artist, duration: c.duration }));
+}
+
+async function ensureDiscoverPool(force) {
+  if (discoverPool && !force) return discoverPool;
+  if (!force) {
+    // استخدم المخزون المحفوظ مع كاش الاستكشاف حتى يظهر "المزيد" بسرعة.
+    try {
+      const disk = JSON.parse(fs.readFileSync(discoverCacheFile(), 'utf8'));
+      const raw = disk && disk.raw;
+      if (raw && Array.isArray(raw.trending) && raw.trending.length) {
+        discoverPool = {
+          trending: raw.trending || [],
+          spotify: raw.spotify || [],
+          forYou: raw.forYou || []
+        };
+        return discoverPool;
+      }
+    } catch (e) {}
+  }
+  const [tr, sp, fy] = await Promise.allSettled([deezerChart(DISCOVER_POOL), spotifyChart(DISCOVER_POOL), suggestionsRaw(30)]);
+  discoverPool = {
+    trending: tr.status === 'fulfilled' ? tr.value : [],
+    spotify: sp.status === 'fulfilled' ? sp.value : [],
+    forYou: fy.status === 'fulfilled' ? fy.value : []
+  };
+  // احفظ المخزون الخام مع الكاش حتى يكون "المزيد" أسرع في التشغيل القادم.
+  try {
+    const disk = JSON.parse(fs.readFileSync(discoverCacheFile(), 'utf8'));
+    if (disk && typeof disk === 'object') {
+      disk.raw = discoverPool;
+      fs.writeFileSync(discoverCacheFile(), JSON.stringify(disk));
+    }
+  } catch (e) {}
+  return discoverPool;
+}
+
+async function getDiscover(force) {
+  let disk = null;
+  try { disk = JSON.parse(fs.readFileSync(discoverCacheFile(), 'utf8')); } catch (e) {}
+  const basis = topArtistNames(3).join('|');
+  const fresh = disk && disk.ts && (Date.now() - disk.ts) < 3 * 60 * 60 * 1000 && disk.basis === basis;
+  if (!force && fresh && disk.trending && disk.trending.length) return disk;
+  if (discoverBusy && disk) return disk;
+  discoverBusy = true;
+  try {
+    if (force) discoverPool = null;
+    const pool = await ensureDiscoverPool();
+    const [trending, spotify, forYou] = await Promise.all([
+      resolveDiscoverItems((pool.trending || []).slice(0, DISCOVER_BATCH)),
+      resolveDiscoverItems((pool.spotify || []).slice(0, DISCOVER_BATCH)),
+      resolveDiscoverItems((pool.forYou || []).slice(0, DISCOVER_BATCH))
+    ]);
+    const offsets = {
+      trending: Math.min(DISCOVER_BATCH, (pool.trending || []).length),
+      spotify: Math.min(DISCOVER_BATCH, (pool.spotify || []).length),
+      forYou: Math.min(DISCOVER_BATCH, (pool.forYou || []).length)
+    };
+    const out = { ts: Date.now(), basis, topArtists: topArtistNames(3), trending, spotify, forYou, raw: pool, offsets };
+    if (trending.length || spotify.length || forYou.length) {
+      try { fs.writeFileSync(discoverCacheFile(), JSON.stringify(out)); } catch (e) {}
+    } else if (disk) {
+      return disk;
+    }
+    diagLog('discover trending=' + trending.length + ' spotify=' + spotify.length + ' forYou=' + forYou.length);
+    return out;
+  } finally {
+    discoverBusy = false;
+  }
+}
+
+ipcMain.handle('discover:get', async (_e, force) => {
+  try { return await getDiscover(!!force); } catch (e) { return { trending: [], spotify: [], forYou: [], topArtists: [] }; }
+});
+
+ipcMain.handle('discover:more', async (_e, sec, offset) => {
+  const from = Math.max(0, Number(offset) || 0);
+  try {
+    const key = sec === 'spotify' ? 'spotify' : sec === 'forYou' ? 'forYou' : 'trending';
+    const pool = await ensureDiscoverPool();
+    const raw = pool[key] || [];
+    const slice = raw.slice(from, from + 8);
+    if (!slice.length) return { items: [], done: true, nextOffset: raw.length };
+    const items = await resolveDiscoverItems(slice);
+    return { items, done: from + slice.length >= raw.length, nextOffset: from + slice.length };
+  } catch (e) {
+    return { items: [], done: false, nextOffset: from, error: true };
+  }
+});
+
+/* ================= أشهر المغنين والرابرز ================= */
+
+ipcMain.handle('media:artists', async () => {
+  try {
+    const j = await dzJson('https://api.deezer.com/chart/0/artists?limit=20');
+    const list = ((j && j.data) || []).map((a) => ({
+      id: String(a.id || ''),
+      name: String(a.name || ''),
+      picture: String(a.picture_xl || a.picture_big || a.picture_medium || ''),
+      fans: Number(a.nb_fan || 0)
+    }));
+    return { artists: list.filter((a) => a.id && a.name).slice(0, 20) };
+  } catch (e) {
+    return { artists: [] };
+  }
+});
+
+ipcMain.handle('media:artist', async (_e, id) => {
+  try {
+    const aid = String(id || '').replace(/[^0-9]/g, '');
+    if (!aid) return { ok: false, tracks: [], albums: [] };
+    const [top, alb] = await Promise.all([
+      dzJson('https://api.deezer.com/artist/' + aid + '/top?limit=10'),
+      dzJson('https://api.deezer.com/artist/' + aid + '/albums?limit=8')
+    ]);
+    const data = (top && top.data) || [];
+    const name = String((data[0] && data[0].artist && data[0].artist.name) || '');
+    const coverByTitle = new Map();
+    for (const t of data) {
+      const c = t.album && (t.album.cover_medium || t.album.cover_big || t.album.cover_small);
+      if (c) coverByTitle.set(String(t.title || '').toLowerCase(), String(c));
+    }
+    const raw = data.slice(0, 10).map((t, i) => ({
+      id: String(t.id || ''),
+      rank: i + 1,
+      title: String(t.title || ''),
+      artist: name,
+      duration: Number(t.duration) || 0,
+      preview: String(t.preview || '')
+    }));
+    const tracks = await resolveDiscoverItems(raw);
+    for (const t of tracks) {
+      const c = coverByTitle.get(String(t.title || '').toLowerCase());
+      if (c) t.cover = c;
+    }
+    const albums = ((alb && alb.data) || []).map(dzAlbumObj).slice(0, 8);
+    return { ok: true, id: aid, name, tracks, albums };
+  } catch (e) {
+    return { ok: false, tracks: [], albums: [] };
+  }
+});
+
+/* ================= بحث الألبومات والفنانين ================= */
+
+const DZ_UA = { 'user-agent': 'Mozilla/5.0' };
+const DZ_PLACEHOLDER = 'https://e-cdns-images.dzcdn.net/images/cover/120x120-000000-80-0-0.jpg';
+function dzAlbumObj(x) {
+  const cov = String(x.cover_big || x.cover_medium || x.cover_xl || x.cover || '');
+  return {
+    id: String(x.id || ''),
+    title: String(x.title || ''),
+    artist: String((x.artist && x.artist.name) || ''),
+    cover: cov && cov !== DZ_PLACEHOLDER ? cov : '',
+    tracks: Number(x.nb_tracks || 0)
+  };
+}
+async function dzJson(url) {
+  try {
+    const r = await fetch(url, { headers: DZ_UA, signal: AbortSignal.timeout(12000) });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) { return null; }
+}
+ipcMain.handle('media:search', async (_e, q) => {
+  const term = String(q || '').trim();
+  let albums = [];
+  try {
+    if (!term) {
+      const j = await dzJson('https://api.deezer.com/chart/0/albums?limit=12');
+      albums = ((j && j.data) || []).map(dzAlbumObj);
+    } else {
+      const j = await dzJson('https://api.deezer.com/search/album?q=' + encodeURIComponent(term) + '&limit=12');
+      albums = ((j && j.data) || []).map(dzAlbumObj);
+      if (!albums.length) {
+        // ابحث عن الفنان ثم أعرض ألبوماته
+        const a = await dzJson('https://api.deezer.com/search/artist?q=' + encodeURIComponent(term) + '&limit=1');
+        const ar = a && a.data && a.data[0];
+        if (ar) {
+          const jj = await dzJson('https://api.deezer.com/artist/' + ar.id + '/albums?limit=12');
+          albums = ((jj && jj.data) || []).map(dzAlbumObj);
+        }
+      }
+    }
+  } catch (e) {}
+  return { albums: albums.filter((a) => a.id).slice(0, 12) };
+});
+ipcMain.handle('media:album', async (_e, id) => {
+  try {
+    const aid = String(id || '').replace(/[^0-9]/g, '');
+    if (!aid) return { ok: false, tracks: [] };
+    const j = await dzJson('https://api.deezer.com/album/' + aid);
+    if (!j) return { ok: false, tracks: [] };
+    const artist = String((j.artist && j.artist.name) || '');
+    const cover = String(j.cover_big || j.cover_xl || j.cover_medium || '');
+    if (cover && cover !== DZ_PLACEHOLDER) { try { /* الغلاف متاح */ } catch (e) {} }
+    const raw = ((j.tracks && j.tracks.data) || []).slice(0, 15).map((t, i) => ({
+      id: String(t.id || ''),
+      rank: i + 1,
+      title: String(t.title || ''),
+      artist,
+      duration: Number(t.duration) || 0,
+      preview: String(t.preview || '')
+    }));
+    const tracks = await resolveDiscoverItems(raw);
+    for (const t of tracks) if (cover && cover !== DZ_PLACEHOLDER) t.cover = cover;
+    return { ok: true, id: aid, title: String(j.title || ''), artist, cover: cover === DZ_PLACEHOLDER ? '' : cover, tracks };
+  } catch (e) {
+    return { ok: false, tracks: [] };
   }
 });
 
@@ -726,17 +1171,18 @@ ipcMain.handle('audius:search', async (_e, q) => {
       else if (terms.length && terms.every((t) => hay.includes(t))) score += 15;
       if (terms.length && terms.every((t) => hay.includes(t))) score += 20;
       const remixRe = /\b(remix|rmx|mix|mashup|bootleg|cover|rework|edit|flip|dj|club|sped\s*up|slowed|reverb|nightcore|instrumental|karaoke|version|live|remake|tiktok)\b/i;
-      if (remixRe.test(tl) && !remixRe.test(qn)) score -= 80;
-      rows.push({ x, title, artist, score, pop: Number(x.play_count) || 0 });
+      const original = !(remixRe.test(tl) && !remixRe.test(qn));
+      if (!original) score -= 50;
+      rows.push({ x, title, artist, score, pop: Number(x.play_count) || 0, original });
     }
-    rows.sort((a, b) => (b.score - a.score) || (b.pop - a.pop));
-    let filtered = rows.filter((r) => r.score > 0);
+    rows.sort((a, b) => (Number(b.original) - Number(a.original)) || (b.score - a.score) || (b.pop - a.pop));
+    let filtered = rows.filter((r) => r.score > -40);
     if (!filtered.length) filtered = rows;
     const out = [];
     for (const r of filtered) {
       const x = r.x;
       const stream = 'https://api.audius.co/v1/tracks/' + x.track_id + '/stream?app_name=benmusic';
-      out.push({ id: 'au_' + x.track_id, title: r.title, artist: r.artist, album: '', cover: x.artwork && (x.artwork['480x480'] || x.artwork['150x150']), stream, duration: x.duration, plays: r.pop });
+      out.push({ id: 'au_' + x.track_id, title: r.title, artist: r.artist, album: '', cover: x.artwork && (x.artwork['480x480'] || x.artwork['150x150']), stream, duration: x.duration, plays: r.pop, original: !!r.original });
       if (out.length >= 15) break;
     }
     return out;
@@ -796,6 +1242,10 @@ ipcMain.handle('library:scan', async () => {
 ipcMain.handle('state:save', async (_e, next) => {
   if (next && typeof next === 'object') {
     next.v = 1;
+    // المجلدات تُدار من العملية الرئيسية فقط (إضافة/إزالة/تنزيل)؛
+    // لا تدع حالة الواجهة القديمة تمحها.
+    if (state && Array.isArray(state.folders)) next.folders = state.folders;
+    if (state && Array.isArray(state.cloudDeleted)) next.cloudDeleted = state.cloudDeleted;
     state = next;
     queueSave();
   }
@@ -807,39 +1257,154 @@ ipcMain.handle('track:reveal', async (_e, file) => {
   return true;
 });
 
+/* ================= نظام التنزيل ومنع التكرار ================= */
+
+function diagLog(msg) {
+  try { fs.appendFileSync(path.join(app.getPath('userData'), 'diag.log'), new Date().toISOString() + ' ' + msg + '\n'); } catch (e) {}
+}
+
+function fileSha1(file) {
+  return crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex');
+}
+
+function safeUnlink(file) {
+  for (let i = 0; i < 4; i++) {
+    try { fs.unlinkSync(file); return true; }
+    catch (e) { if (e && e.code === 'ENOENT') return true; }
+    try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 120); } catch (e) {}
+  }
+  return false;
+}
+
+// احذف أي ملف محتواه مطابق لملف آخر (نفس الحجم + نفس SHA1). يُبقي الأحدث.
+function removeIdenticalDuplicates() {
+  const removed = [];
+  const groups = new Map();
+  for (const t of tracks || []) {
+    if (!t || !t.path) continue;
+    let st;
+    try { st = fs.statSync(t.path); } catch (e) { continue; }
+    if (!st.isFile() || !st.size) continue;
+    if (!groups.has(st.size)) groups.set(st.size, []);
+    groups.get(st.size).push({ path: t.path, mtime: st.mtimeMs });
+  }
+  for (const arr of groups.values()) {
+    if (arr.length < 2) continue;
+    const byHash = new Map();
+    for (const f of arr) {
+      let h;
+      try { h = fileSha1(f.path); } catch (e) { continue; }
+      if (!byHash.has(h)) byHash.set(h, []);
+      byHash.get(h).push(f);
+    }
+    for (const list of byHash.values()) {
+      if (list.length < 2) continue;
+      list.sort((a, b) => b.mtime - a.mtime);
+      const keep = list[0].path;
+      for (let i = 1; i < list.length; i++) {
+        if (safeUnlink(list[i].path)) {
+          delete cache[list[i].path];
+          removed.push(list[i].path);
+          diagLog('dedupe removed ' + list[i].path + ' (keep ' + keep + ')');
+          try { markCloudDeleted(list[i].path); } catch (e) {}
+        }
+      }
+    }
+  }
+  return removed;
+}
+
+// تنزيل إلى الذاكرة ثم كتابة ذرية إلى مجلد التنزيلات.
+async function fetchDownloadBuffer(videoId, url) {
+  if (videoId) {
+    const base = path.join(app.getPath('temp'), 'benmusic-' + videoId + '-' + Date.now());
+    const tmpl = base + '.%(ext)s';
+    let produced = '';
+    const tmp = [];
+    try {
+      const out = await execYt(['--no-warnings', '--no-playlist', '--retries', '3', '--fragment-retries', '3', '-f', 'bestaudio[ext=m4a]/bestaudio/best', '-o', tmpl, '--print', 'after_move:filepath', 'https://www.youtube.com/watch?v=' + videoId], 180000);
+      produced = String(out || '').trim().split(/\r?\n/).filter(Boolean).pop() || '';
+      if (!produced || !fs.existsSync(produced)) {
+        const dir = path.dirname(base);
+        const prefix = path.basename(base);
+        const cand = fs.readdirSync(dir).filter((f) => f.startsWith(prefix));
+        if (cand.length) produced = path.join(dir, cand[0]);
+      }
+      if (!produced || !fs.existsSync(produced)) throw new Error('yt-dlp produced no file');
+      const buf = await fsp.readFile(produced);
+      return { buf, ext: path.extname(produced) || '.m4a' };
+    } finally {
+      for (const p of [produced, ...tmp]) if (p) { try { fs.unlinkSync(p); } catch (e) {} }
+      try {
+        const dir = path.dirname(base);
+        const prefix = path.basename(base);
+        for (const f of fs.readdirSync(dir)) if (f.startsWith(prefix)) try { fs.unlinkSync(path.join(dir, f)); } catch (e) {}
+      } catch (e) {}
+    }
+  }
+  let r;
+  let lastErr;
+  for (let i = 0; i < 3; i++) {
+    try { r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(180000) }); if (r.ok) break; }
+    catch (e) { lastErr = e; }
+    if (r && r.ok) break;
+    r = null;
+  }
+  if (!r) throw new Error(String((lastErr && lastErr.message) || lastErr || 'network'));
+  if (!r.ok) throw new Error('http ' + r.status);
+  const buf = Buffer.from(await r.arrayBuffer());
+  return { buf, ext: '.mp3' };
+}
+
 ipcMain.handle('track:download', async (_e, payload) => {
+  let tmpFile = '';
   try {
     const videoId = String((payload && payload.videoId) || '');
     const url = String((payload && payload.url) || '');
     if (!videoId && !/^https?:/i.test(url)) return { ok: false, error: 'bad url' };
-    let buf;
-    if (videoId) {
-      const tmp = path.join(app.getPath('temp'), 'benmusic-' + videoId + '-' + Date.now() + '.m4a');
-      try {
-        await execYt(['--no-warnings', '-f', 'bestaudio[ext=m4a]/bestaudio', '-o', tmp, 'https://www.youtube.com/watch?v=' + videoId], 120000);
-        buf = await fsp.readFile(tmp);
-      } finally {
-        try { fs.unlinkSync(tmp); } catch (e) {}
-      }
-    } else {
-      const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(120000) });
-      if (!r.ok) return { ok: false, error: 'http ' + r.status };
-      buf = Buffer.from(await r.arrayBuffer());
-    }
+    const { buf, ext: gotExt } = await fetchDownloadBuffer(videoId, url);
     if (!buf || !buf.length) return { ok: false, error: 'empty' };
+
     const safe = (s) => String(s || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) || 'track';
     const title = safe(payload.title);
     const artist = safe(payload.artist);
-    const ext = videoId ? '.m4a' : '.mp3';
+    const ext = (videoId ? gotExt : '.mp3') || '.m4a';
     const dir = path.join(app.getPath('music'), 'Ben music');
     await fsp.mkdir(dir, { recursive: true });
-    let file = path.join(dir, (artist ? artist + ' - ' + title : title) + ext);
-    let n = 1;
-    while (fs.existsSync(file)) {
-      file = path.join(dir, (artist ? artist + ' - ' + title : title) + ' (' + n + ')' + ext);
-      n++;
+    const baseName = artist ? artist + ' - ' + title : title;
+    const file = path.join(dir, baseName + ext);
+
+    const bufHash = crypto.createHash('sha1').update(buf).digest('hex');
+    const fileNorm = path.resolve(file).toLowerCase();
+
+    // احذف فورًا أي نسخة مطابقة (نفس المحتوى) موجودة في المكتبة — حتى لو باسم مختلف.
+    for (const t of (tracks || []).slice()) {
+      if (!t || !t.path) continue;
+      if (path.resolve(t.path).toLowerCase() === fileNorm) continue;
+      try {
+        const st = fs.statSync(t.path);
+        if (!st.isFile() || st.size !== buf.length) continue;
+        if (fileSha1(t.path) === bufHash) {
+          if (safeUnlink(t.path)) { delete cache[t.path]; diagLog('download removed duplicate ' + t.path); markCloudDeleted(t.path); }
+        }
+      } catch (e) {}
     }
-    await fsp.writeFile(file, buf);
+
+    // ملف جديد بنفس الاسم: أزل علامة الحذف القديمة إن وجدت.
+    {
+      const keyName = path.basename(file).toLowerCase();
+      if (Array.isArray(state.cloudDeleted) && state.cloudDeleted.includes(keyName)) {
+        state.cloudDeleted = state.cloudDeleted.filter((s) => String(s).toLowerCase() !== keyName);
+        writeState();
+      }
+    }
+    // كتابة ذرية: ملف مؤقت ثم استبدال الهدف.
+    tmpFile = file + '.part-' + Date.now();
+    await fsp.writeFile(tmpFile, buf);
+    try { await fsp.rename(tmpFile, file); }
+    catch (e) { await fsp.unlink(tmpFile).catch(() => {}); await fsp.writeFile(file, buf); }
+    tmpFile = '';
+
     const norm = path.resolve(dir);
     if (!state.folders.some((f) => path.resolve(f).toLowerCase() === norm.toLowerCase())) {
       state.folders.push(norm);
@@ -847,18 +1412,45 @@ ipcMain.handle('track:download', async (_e, payload) => {
     }
     await scanAll();
     if (cloud.session) setTimeout(() => { cloudSync(); }, 1500);
+    diagLog('download ok ' + file + ' size=' + buf.length);
     return { ok: true, path: file };
   } catch (e) {
+    if (tmpFile) { try { fs.unlinkSync(tmpFile); } catch (err) {} }
+    diagLog('download fail ' + String((e && e.message) || e));
     return { ok: false, error: String((e && e.message) || e) };
   }
 });
 
 ipcMain.handle('track:trash', async (_e, file) => {
   if (!file) return { ok: false };
+  const diag = (m) => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'diag.log'), new Date().toISOString() + ' trash ' + m + '\n'); } catch (e) {} };
   try {
-    await shell.trashItem(String(file));
+    diag('start ' + file);
+    let lastErr = null;
+    // حذف دائم مباشر (بدون سلة المحذوفات).
+    for (let i = 0; i < 6; i++) {
+      try { fs.unlinkSync(String(file)); lastErr = null; diag('unlink ok attempt=' + (i + 1)); break; }
+      catch (e) {
+        if (e && e.code === 'ENOENT') { lastErr = null; diag('already gone'); break; }
+        lastErr = e; diag('unlink err attempt=' + (i + 1) + ' ' + String((e && e.message) || e));
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    }
+    if (lastErr) return { ok: false, error: String((lastErr && lastErr.message) || lastErr) };
   } catch (e) {
     return { ok: false, error: String((e && e.message) || e) };
+  }
+  // احذف نسخة Google Drive أيضًا حتى لا تعود الأغنية عند المزامنة.
+  {
+    const key = path.basename(String(file)).toLowerCase();
+    if (!Array.isArray(state.cloudDeleted)) state.cloudDeleted = [];
+    if (!state.cloudDeleted.includes(key)) { state.cloudDeleted.push(key); writeState(); }
+    try {
+      if (cloud.session) {
+        const n = await driveDeleteByName(key);
+        diag('drive delete n=' + n + ' ' + key);
+      }
+    } catch (e) { diag('drive delete err ' + String((e && e.message) || e)); }
   }
   // احذف بياناته من الذاكرة المؤقتة وأعد الفحص
   delete cache[String(file)];
@@ -915,19 +1507,48 @@ ipcMain.handle('file:read', async (_e, file) => {
 
 ipcMain.handle('audio:save', async (_e, payload) => {
   const data = payload && payload.data ? String(payload.data) : '';
-  const name = payload && payload.name ? String(payload.name) : 'edited.wav';
+  let name = payload && payload.name ? String(payload.name) : 'edited.wav';
   if (!data) return { ok: false };
   try {
-    const res = await dialog.showSaveDialog(mainWin, {
-      title: uiLang() === 'en' ? 'Save edited audio' : 'حفظ الصوت المحرَّر',
-      defaultPath: name,
-      filters: [{ name: 'WAV', extensions: ['wav'] }]
-    });
-    if (res.canceled || !res.filePath) return { ok: false };
     const buf = Buffer.from(data, 'base64');
-    await fsp.writeFile(res.filePath, buf);
-    return { ok: true, path: res.filePath };
+    const dir = path.join(app.getPath('music'), 'Ben music');
+    await fsp.mkdir(dir, { recursive: true });
+    name = path.basename(name).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'edited.wav';
+    if (!/\.wav$/i.test(name)) name += '.wav';
+    const stem = name.replace(/\.wav$/i, '');
+    let file = path.join(dir, name);
+    let n = 2;
+    while (fs.existsSync(file)) { file = path.join(dir, stem + ' (' + n + ').wav'); n++; }
+    const tmpFile = file + '.part-' + Date.now();
+    await fsp.writeFile(tmpFile, buf);
+    try { await fsp.rename(tmpFile, file); }
+    catch (e) { await fsp.unlink(tmpFile).catch(() => {}); await fsp.writeFile(file, buf); }
+    const norm = path.resolve(dir);
+    if (!state.folders.some((f) => path.resolve(f).toLowerCase() === norm.toLowerCase())) {
+      state.folders.push(norm);
+      writeState();
+    }
+    // انسخ غلاف الأغنية الأصلية للنسخة المعدلة إن وُجد
+    try {
+      const srcId = String((payload && payload.coverFrom) || '');
+      const newId = trackId(file);
+      if (srcId) {
+        const srcF = path.join(app.getPath('userData'), 'covers', srcId + '.jpg');
+        const dstF = path.join(app.getPath('userData'), 'covers', newId + '.jpg');
+        if (fs.existsSync(srcF)) {
+          await fsp.mkdir(path.dirname(dstF), { recursive: true });
+          await fsp.copyFile(srcF, dstF);
+          coverMem.delete(newId);
+        }
+      }
+    } catch (e) {}
+    await scanAll();
+    if (cloud.session) setTimeout(() => { cloudSync(); }, 1500);
+    const id = trackId(file);
+    diagLog('edited saved ' + file + ' size=' + buf.length);
+    return { ok: true, path: file, id };
   } catch (e) {
+    diagLog('edited save fail ' + String((e && e.message) || e));
     return { ok: false, error: String((e && e.message) || e) };
   }
 });
@@ -940,8 +1561,15 @@ ipcMain.handle('app:info', async () => {
   };
 });
 
+let miniTopTimer = null;
+function pinMiniTop() {
+  if (!miniWin || miniWin.isDestroyed()) return;
+  try { miniWin.setAlwaysOnTop(true, 'screen-saver', 1); } catch (e) {}
+}
 function createMiniWindow() {
   if (miniWin && !miniWin.isDestroyed()) {
+    pinMiniTop();
+    try { miniWin.show(); miniWin.moveTop(); } catch (e) {}
     miniWin.focus();
     return;
   }
@@ -955,6 +1583,7 @@ function createMiniWindow() {
     transparent: true,
     hasShadow: false,
     alwaysOnTop: true,
+    fullscreenable: false,
     resizable: false,
     skipTaskbar: true,
     backgroundColor: '#00000000',
@@ -971,11 +1600,24 @@ function createMiniWindow() {
   });
   miniWin.loadFile(path.join(__dirname, 'src', 'mini.html'));
   miniWin.once('ready-to-show', () => {
-    try { miniWin.setAlwaysOnTop(true, 'screen-saver'); } catch (e) {}
+    pinMiniTop();
     try { miniWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch (e) {}
     miniWin.show();
+    try { miniWin.moveTop(); } catch (e) {}
   });
-  miniWin.on('closed', () => { miniWin = null; miniCollapsed = null; });
+  miniWin.on('show', () => pinMiniTop());
+  miniWin.on('restore', () => pinMiniTop());
+  miniWin.on('focus', () => pinMiniTop());
+  if (miniTopTimer) clearInterval(miniTopTimer);
+  miniTopTimer = setInterval(() => {
+    if (miniWin && !miniWin.isDestroyed()) pinMiniTop();
+    else if (miniTopTimer) { clearInterval(miniTopTimer); miniTopTimer = null; }
+  }, 2000);
+  miniWin.on('closed', () => {
+    miniWin = null;
+    miniCollapsed = null;
+    if (miniTopTimer) { clearInterval(miniTopTimer); miniTopTimer = null; }
+  });
 }
 
 const MINI_W = 380, MINI_H = 96;
@@ -1088,13 +1730,11 @@ ipcMain.handle('mini:close', async () => {
   miniWin = null;
   return { ok: true };
 });
-ipcMain.handle('mini:action', async (_e, action) => {
+ipcMain.on('mini:action', (_e, action) => {
   if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('mini:action', action);
-  return true;
 });
-ipcMain.handle('mini:state', async (_e, payload) => {
+ipcMain.on('mini:state', (_e, payload) => {
   if (miniWin && !miniWin.isDestroyed()) miniWin.webContents.send('player:state', payload);
-  return true;
 });
 
 function showMainWindow() {
@@ -1337,6 +1977,33 @@ async function driveDownload(id) {
   if (!r.ok) throw new Error(await driveErr(r));
   return Buffer.from(await r.arrayBuffer());
 }
+async function driveDeleteByName(name) {
+  if (!cloud.session) return 0;
+  const key = path.basename(String(name || '')).toLowerCase();
+  if (!key) return 0;
+  const folderId = await driveFindFolder();
+  const files = await driveList(folderId);
+  let n = 0;
+  for (const f of files) {
+    if (String(f.name || '').toLowerCase() !== key) continue;
+    const r = await cloudApi('/drive/v3/files/' + encodeURIComponent(f.id), { method: 'DELETE' });
+    if (r.ok || r.status === 404) n++;
+  }
+  return n;
+}
+// عند حذف أغنية محليًا: سجّلها كمحذوفة واحذف نسخة Google Drive حتى لا تعود.
+function markCloudDeleted(file) {
+  const key = path.basename(String(file || '')).toLowerCase();
+  if (!key) return;
+  if (!Array.isArray(state.cloudDeleted)) state.cloudDeleted = [];
+  if (!state.cloudDeleted.includes(key)) {
+    state.cloudDeleted.push(key);
+    writeState();
+  }
+  if (cloud.session) {
+    driveDeleteByName(key).then((n) => diagLog('drive deleted ' + key + ' n=' + n)).catch((e) => diagLog('drive delete err ' + key + ' ' + String((e && e.message) || e)));
+  }
+}
 
 async function cloudSync() {
   if (cloudBusy) return { ok: false, error: 'busy' };
@@ -1358,11 +2025,18 @@ async function cloudSync() {
     }
     const local = (tracks || []).filter((t) => t && t.path && fs.existsSync(t.path));
     const localNames = new Set(local.map((t) => path.basename(t.path).toLowerCase()));
+    const deletedNames = new Set((Array.isArray(state.cloudDeleted) ? state.cloudDeleted : []).map((s) => String(s).toLowerCase()));
 
     for (let i = 0; i < local.length; i++) {
       const t = local[i];
       const name = path.basename(t.path);
       const key = name.toLowerCase();
+      if (deletedNames.has(key)) {
+        // عاد الملف محليًا (تنزيل جديد بنفس الاسم): أزل علامة الحذف واسمح برفعه.
+        state.cloudDeleted = (state.cloudDeleted || []).filter((s) => String(s).toLowerCase() !== key);
+        deletedNames.delete(key);
+        writeState();
+      }
       let size = 0;
       try { size = fs.statSync(t.path).size; } catch (e) {}
       const prev = byName.get(key);
@@ -1392,6 +2066,9 @@ async function cloudSync() {
       if (!name) continue;
       const key = name.toLowerCase();
       if (localNames.has(key)) continue;
+      // محذوفة بأمر المستخدم: لا تُنزَّل مرة أخرى (حتى لو حُذفت أثناء المزامنة).
+      if (deletedNames.has(key)) continue;
+      if ((state.cloudDeleted || []).some((s) => String(s).toLowerCase() === key)) continue;
       const dest = path.join(dir, name);
       let localSize = -1;
       try { localSize = fs.statSync(dest).size; } catch (e) {}
@@ -1560,6 +2237,14 @@ if (!gotLock) {
       } catch {}
       writeState();
     }
+    // مجلد التنزيلات يبقى دائمًا ضمن مجلدات المكتبة.
+    try {
+      const dl = path.join(app.getPath('music'), 'Ben music');
+      if (fs.existsSync(dl) && !state.folders.some((f) => path.resolve(f).toLowerCase() === path.resolve(dl).toLowerCase())) {
+        state.folders.push(dl);
+        writeState();
+      }
+    } catch {}
 
     await startYtProxy();
     try {

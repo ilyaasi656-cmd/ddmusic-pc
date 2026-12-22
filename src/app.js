@@ -128,7 +128,15 @@
     check: P('M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'),
     lightbulb: P('M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z'),
     back: P('M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z'),
-    globe: P('M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 00-1.38-3.56A8.03 8.03 0 0118.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 015.08 16zm2.95-8H5.08a7.99 7.99 0 014.33-3.56A15.65 15.65 0 008.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 01-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z')
+    globe: P('M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 00-1.38-3.56A8.03 8.03 0 0118.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 015.08 16zm2.95-8H5.08a7.99 7.99 0 014.33-3.56A15.65 15.65 0 008.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 01-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z'),
+    save: P('M17 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z'),
+    scissors: P('M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8a2 2 0 110-4 2 2 0 010 4zm0 12a2 2 0 110-4 2 2 0 010 4zm6-7.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3zM19 3l-6 6 2 2 7-7V3h-3z'),
+    fadeIn: P('M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z'),
+    fadeOut: P('M16 18l2.29-2.29-4.88-4.88-4 4L2 7.41 3.41 6l6 6 4-4 6.3 6.29L22 12v6z'),
+    wand: P('M7.5 5.6L10 7 8.6 4.5 10 2 7.5 3.4 5 2l1.4 2.5L5 7zm12 9.8L17 14l1.4 2.5L17 19l2.5-1.4L22 19l-1.4-2.5L22 14zM22 2l-2.5 1.4L17 2l1.4 2.5L17 7l2.5-1.4L22 7l-1.4-2.5zm-7.63 5.29a1 1 0 00-1.41 0L1.29 18.96a1 1 0 000 1.41l2.34 2.34a1 1 0 001.41 0L16.7 11.05a1 1 0 000-1.41l-2.33-2.35zm-1.03 5.49l-2.12-2.12 2.44-2.44 2.12 2.12-2.44 2.44z'),
+    merge: P('M17 20.41L18.41 19 15 15.59 13.59 17 17 20.41zM7.5 8H11v5.59L5.59 19 7 20.41l6-6V8h3.5L12 3.5 7.5 8z'),
+    undo: P('M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z'),
+    redo: P('M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z')
   };
 
   /* ================= المعادل والمواضيع والأصوات ================= */
@@ -168,10 +176,10 @@
 
   const TABS = [
     { id: 'home', label: 'لأجلك' },
+    { id: 'discover', label: 'استكشاف' },
     { id: 'songs', label: 'الأغاني' },
     { id: 'playlists', label: 'قائمة التشغيل' },
     { id: 'albums', label: 'الألبومات' },
-    { id: 'artists', label: 'الفنانين' },
     { id: 'folders', label: 'مجلدات' },
     { id: 'editor', label: 'تحرير' }
   ];
@@ -196,8 +204,17 @@
   let vizRaf = null;
   let footVizRaf = null;
   let edBuffer = null;
+  let edBufferPath = '';
   let edZoom = 1;
   let edDrag = null;
+  let edRange = { a: 0, b: 0 };
+  let edRangePath = '';
+  let edHist = [];
+  let edFuture = [];
+  let edPending = null;
+  let edStopAt = null;
+  let edFadeKind = 'in';
+  let edCuts = [];
   let menuEl = null;
   let toastT = null;
   let sleepTimer = null;
@@ -268,6 +285,13 @@
         api.saveState(ST);
       } catch (e) {}
     }, 250);
+  }
+
+  async function refreshFolders() {
+    try {
+      const r = await api.init();
+      if (r && r.state && Array.isArray(r.state.folders)) ST.folders = r.state.folders;
+    } catch (e) {}
   }
 
   function toast(msg) {
@@ -397,10 +421,6 @@
       const a = albums().find((x) => x.name === v.key);
       return a ? { title: a.name || L('ألبوم غير معروف'), sub: a.artist || L('فنان غير معروف'), tracks: a.tracks, cover: a.cover, cls: 'g-blue' } : null;
     }
-    if (v.kind === 'artist') {
-      const a = artists().find((x) => x.name === v.key);
-      return a ? { title: a.name || L('فنان غير معروف'), sub: L('فنان'), tracks: a.tracks, cover: a.cover, cls: 'g-purple' } : null;
-    }
     if (v.kind === 'playlist') {
       const p = ST.playlists.find((x) => x.id === v.key);
       if (!p) return null;
@@ -429,6 +449,7 @@
   const currentTrack = () => (S.current ? byId.get(S.current) || null : null);
 
   function markPlayed(t) {
+    if (!t || t.online) return;
     const p = ST.plays[t.id] || { count: 0, last: 0 };
     p.count++;
     p.last = Date.now();
@@ -489,6 +510,7 @@
     }
     if (S.view.name === 'songs') paintSongsList();
     else if (S.view.name === 'collection' || S.view.name === 'home') renderView(false, false);
+    else if (S.view.name === 'editor') renderView(false, false);
     const lback2 = $('#lyricsBack'); if (lback2 && !lback2.hidden) openLyrics();
   }
 
@@ -579,7 +601,7 @@
       load(S.queue[0], true);
     } else {
       S.playing = false;
-      stopFootViz();
+      startFootViz();
       paintPlayer();
       syncPlayingClasses();
     }
@@ -846,7 +868,9 @@
 
   function startFootViz() {
     stopFootViz();
+    let idleAt = 0;
     const draw = () => {
+      if (document.hidden) { footVizRaf = requestAnimationFrame(draw); return; }
       const c = $('#footViz');
       if (!c) { footVizRaf = requestAnimationFrame(draw); return; }
       const rect = c.getBoundingClientRect();
@@ -856,12 +880,15 @@
       }
       const ctx = c.getContext('2d');
       const w = c.width, h = c.height;
-      ctx.clearRect(0, 0, w, h);
       let an = EQG.analyser;
       if (!an) { try { ensureEqGraph(); an = EQG.analyser; } catch (e) {} }
       const col = (getComputedStyle(document.documentElement).getPropertyValue('--amb1').trim() || '255 122 46').replace(/\s+/g, ', ');
       if (!an || !S.playing) {
-        const t = performance.now() / 1000;
+        const nowMs = performance.now();
+        if (nowMs - idleAt < 110) { footVizRaf = requestAnimationFrame(draw); return; }
+        idleAt = nowMs;
+        ctx.clearRect(0, 0, w, h);
+        const t = nowMs / 1000;
         const bars = Math.max(24, Math.floor(w / 6));
         const bw = w / bars;
         for (let i = 0; i < bars; i++) {
@@ -884,33 +911,36 @@
         footVizRaf = requestAnimationFrame(draw);
         return;
       }
+      ctx.clearRect(0, 0, w, h);
       const data = new Uint8Array(an.frequencyBinCount);
-        an.getByteFrequencyData(data);
-        const bars = Math.max(24, Math.floor(w / 6));
-        const step = Math.max(1, Math.floor(data.length / bars));
-        const bw = w / bars;
-        for (let i = 0; i < bars; i++) {
-          let v = 0;
-          for (let j = 0; j < step; j++) v += data[i * step + j] || 0;
-          v = v / step / 255;
-          const bh = Math.max(1, v * h * 0.92);
-          const x = i * bw;
-          const grad = ctx.createLinearGradient(0, h - bh, 0, h);
-          grad.addColorStop(0, 'rgba(' + col + ',0.85)');
-          grad.addColorStop(1, 'rgba(' + col + ',0.15)');
-          ctx.fillStyle = grad;
-          const r = Math.min(3, bw * 0.4);
-          ctx.beginPath();
-          ctx.moveTo(x + r, h - bh);
-          ctx.lineTo(x + bw - r, h - bh);
-          ctx.quadraticCurveTo(x + bw, h - bh, x + bw, h - bh + r);
-          ctx.lineTo(x + bw, h);
-          ctx.lineTo(x, h);
-          ctx.lineTo(x, h - bh + r);
-          ctx.quadraticCurveTo(x, h - bh, x + r, h - bh);
-          ctx.closePath();
-          ctx.fill();
-        }
+      an.getByteFrequencyData(data);
+      const bars = Math.max(24, Math.floor(w / 6));
+      const bw = w / bars;
+      const barW = Math.max(2, bw - 1.4);
+      const half = Math.max(1, bars / 2);
+      for (let i = 0; i < bars; i++) {
+        // وزّع الترددات على كامل عرض الشريط بشكل متماثل
+        const pos = (i < half ? i : bars - 1 - i) / half;
+        const bin = Math.min(data.length - 1, Math.floor(pos * data.length));
+        const v = (data[bin] || 0) / 255;
+        const bh = Math.max(2, v * h * 0.92);
+        const x = i * bw + (bw - barW) / 2;
+        const grad = ctx.createLinearGradient(0, h - bh, 0, h);
+        grad.addColorStop(0, 'rgba(' + col + ',0.85)');
+        grad.addColorStop(1, 'rgba(' + col + ',0.15)');
+        ctx.fillStyle = grad;
+        const r = Math.min(3, barW * 0.4);
+        ctx.beginPath();
+        ctx.moveTo(x + r, h - bh);
+        ctx.lineTo(x + barW - r, h - bh);
+        ctx.quadraticCurveTo(x + barW, h - bh, x + barW, h - bh + r);
+        ctx.lineTo(x + barW, h);
+        ctx.lineTo(x, h);
+        ctx.lineTo(x, h - bh + r);
+        ctx.quadraticCurveTo(x, h - bh, x + r, h - bh);
+        ctx.closePath();
+        ctx.fill();
+      }
       footVizRaf = requestAnimationFrame(draw);
     };
     footVizRaf = requestAnimationFrame(draw);
@@ -986,7 +1016,6 @@
     if (v.name === 'settings') return '';
     if (v.name !== 'collection') return v.name;
     if (v.kind === 'album') return 'albums';
-    if (v.kind === 'artist') return 'artists';
     return 'playlists';
   }
 
@@ -1014,6 +1043,10 @@
   }
 
   function setView(v, keepScroll) {
+    if (S.view && S.view.name === 'editor' && v.name !== 'editor') {
+      try { audio.playbackRate = ST.settings.speed || 1; } catch (e) {}
+      try { audio.volume = ST.settings.volume; } catch (e) {}
+    }
     S.view = v;
     renderTabs();
     renderView(!keepScroll);
@@ -1038,7 +1071,7 @@
     else if (v.name === 'playlists') h = viewPlaylists();
     else if (v.name === 'folders') h = viewFolders();
     else if (v.name === 'albums') h = viewAlbums();
-    else if (v.name === 'artists') h = viewArtists();
+    else if (v.name === 'discover') h = viewDiscover();
     else if (v.name === 'collection') h = viewCollection();
     else if (v.name === 'settings') h = viewSettings();
     else if (v.name === 'editor') h = viewEditor();
@@ -1051,6 +1084,11 @@
     }
     bindViewInputs();
     if (S.view.name === 'editor') initEditor();
+    if (S.view.name === 'discover') {
+      wireDiscoverScroll();
+      if (S.albumOpen || S.artistOpen) stopDiscObserver();
+      else { observeDiscMore(); ensureDiscMedia(); }
+    }
   }
 
   function bindViewInputs() {
@@ -1073,9 +1111,17 @@
         timer = setTimeout(() => searchOnline(os.value), 450);
       });
     }
+    const dm = $('#discMediaSearch');
+    if (dm) {
+      let dt = null;
+      dm.addEventListener('input', () => {
+        clearTimeout(dt);
+        dt = setTimeout(() => { loadDiscAlbums(dm.value); }, 420);
+      });
+    }
     ['edStart', 'edEnd', 'edFadeIn', 'edFadeOut', 'edVol'].forEach((id) => {
       const el = $('#' + id);
-      if (el) el.addEventListener('input', () => { if (id === 'edStart' || id === 'edEnd') drawEditorWave(); });
+      if (el) el.addEventListener('input', () => { if (id === 'edStart' || id === 'edEnd') drawEditorWave(); else syncEditorInputs(); });
     });
   }
 
@@ -1146,6 +1192,370 @@
     return h;
   }
 
+  async function loadDiscover(force) {
+    if (!api.discoverGet) return;
+    if (S.discover && S.discover.loading) return;
+    if (!force && S.discover && S.discover.data) return;
+    S.discover = Object.assign({}, S.discover || {}, { loading: true });
+    if (!S.discover.data) renderView(false, false);
+    else paintDiscoverLoading(true);
+    let res = null;
+    try { res = await api.discoverGet(!!force); } catch (e) { res = null; }
+    S.discover = { data: res, loading: false };
+    S.discDone = {};
+    S.discBusy = false;
+    S.discOffset = {};
+    ['trending', 'spotify', 'forYou'].forEach((k) => {
+      const o = res && res.offsets && typeof res.offsets[k] === 'number' ? res.offsets[k] : Math.min(10, ((res && res[k]) || []).length);
+      S.discOffset[k] = o;
+    });
+    if (S.view.name === 'discover') renderView(false, false);
+  }
+
+  function discCard(o) {
+    addOnlineTrack(o);
+    return `<div class="dcard" data-act="play-online" data-id="${esc(o.id)}">
+      <div class="dcard-art">
+        ${o.cover ? `<img class="art" src="${esc(o.cover)}" alt="" loading="lazy" />` : `<span class="art ph">${ICON.note}</span>`}
+        ${o.rank ? `<span class="dcard-rank">${o.rank}</span>` : ''}
+        <button class="dcard-dl" data-act="download-online" data-id="${esc(o.id)}" title="${L('تنزيل')}">${ICON.download}</button>
+        <span class="dcard-play">${ICON.play}</span>
+      </div>
+      <b class="dcard-title">${esc(o.title)}</b>
+      <small class="dcard-sub">${esc(o.artist || L('فنان غير معروف'))}</small>
+    </div>`;
+  }
+
+  let discObserver = null;
+  function stopDiscObserver() {
+    if (discObserver) { try { discObserver.disconnect(); } catch (e) {} discObserver = null; }
+  }
+  function observeDiscMore() {
+    stopDiscObserver();
+    const root = $('#view');
+    const more = $('#discMore');
+    if (!root || !more || typeof IntersectionObserver === 'undefined') return;
+    discObserver = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (en.isIntersecting) { loadMoreDiscover(); break; }
+      }
+    }, { root, rootMargin: '0px 0px 320px 0px', threshold: 0.01 });
+    discObserver.observe(more);
+  }
+
+  function paintDiscoverMore(on) {
+    const el = $('#discMore');
+    if (!el) return;
+    el.classList.toggle('is-loading', !!on);
+    el.textContent = on ? L('جاري تحميل المزيد…') : L('اسحب للأسفل أو اضغط لتحميل المزيد');
+  }
+
+  function wireDiscoverScroll() {
+    const el = $('#view');
+    if (!el) return;
+    if (el._discScroll) el.removeEventListener('scroll', el._discScroll);
+    el._discScroll = () => {
+      if (S.view.name !== 'discover' || S.albumOpen || S.discBusy) return;
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 360) loadMoreDiscover();
+    };
+    el.addEventListener('scroll', el._discScroll, { passive: true });
+  }
+
+  async function loadMoreDiscover() {
+    if (S.albumOpen || S.artistOpen) return;
+    const d = S.discover && S.discover.data;
+    if (!d || !api.discoverMore || S.discBusy) return;
+    const secs = ['trending', 'spotify', 'forYou'];
+    const offs = S.discOffset || (S.discOffset = {});
+    const has = (k) => !!document.querySelector(`.disc-sec[data-sec="${k}"]`);
+    const todo = secs.filter((k) => has(k) && !(S.discDone && S.discDone[k]) && (d[k] || []).length < 60);
+    const more = $('#discMore');
+    if (!todo.length) {
+      if (more) { more.textContent = L('لا المزيد'); more.classList.add('is-done'); }
+      stopDiscObserver();
+      return;
+    }
+    S.discBusy = true;
+    paintDiscoverMore(true);
+    const results = await Promise.all(todo.map(async (k) => {
+      const off = typeof offs[k] === 'number' ? offs[k] : (d[k] || []).length;
+      let res = null;
+      try { res = await api.discoverMore(k, off); } catch (e) { res = null; }
+      return { k, res, off };
+    }));
+    let addedAny = false;
+    let failed = false;
+    for (const { k, res, off } of results) {
+      if (S.view.name !== 'discover' || S.albumOpen || S.artistOpen) break;
+      if (!res || res.error) { failed = true; continue; }
+      offs[k] = typeof res.nextOffset === 'number' ? res.nextOffset : off + 8;
+      const items = res.items || [];
+      if (items.length) {
+        addedAny = true;
+        items.forEach((o) => addOnlineTrack(o));
+        const grid = document.querySelector(`.disc-sec[data-sec="${k}"] .disc-grid`);
+        if (grid) grid.insertAdjacentHTML('beforeend', items.map(discCard).join(''));
+        d[k] = (d[k] || []).concat(items);
+      }
+      if (res.done) {
+        S.discDone = S.discDone || {};
+        S.discDone[k] = true;
+      } else if (!items.length) {
+        failed = true;
+      }
+    }
+    S.discBusy = false;
+    const doneAll = secs.every((k) => !has(k) || (S.discDone && S.discDone[k]) || (d[k] || []).length >= 60);
+    const m2 = $('#discMore');
+    if (doneAll) {
+      if (m2) { m2.textContent = L('لا المزيد'); m2.classList.add('is-done'); }
+      stopDiscObserver();
+    } else if (failed && !addedAny) {
+      if (m2) { m2.classList.remove('is-loading'); m2.textContent = L('تعذر تحميل المزيد. اضغط لإعادة المحاولة'); }
+      stopDiscObserver();
+    } else {
+      paintDiscoverMore(false);
+      if (S.view.name === 'discover' && !S.albumOpen && !S.artistOpen) observeDiscMore();
+    }
+  }
+
+  /* ----- ألبومات وفنانون (بحث واستماع) ----- */
+
+  function discAlbumCard(a) {
+    return `<button class="dalbum" data-act="disc-album" data-id="${esc(a.id)}" title="${esc(a.title)}">
+      <span class="dalbum-art">${a.cover ? `<img class="art" src="${esc(a.cover)}" alt="" loading="lazy" />` : `<span class="art ph">${ICON.note}</span>`}<span class="dalbum-play">${ICON.play}</span></span>
+      <b>${esc(a.title)}</b>
+      <small>${esc(a.artist || L('فنان غير معروف'))}${a.tracks ? ' · ' + LF('الأغاني {n}', { n: a.tracks }) : ''}</small>
+    </button>`;
+  }
+
+  function discAlbumsHTML() {
+    if (S.mediaAlbums === undefined || S.mediaAlbums === null) return `<div class="disc-wait">${L('جاري جلب الألبومات…')}</div>`;
+    if (!S.mediaAlbums.length) return `<div class="disc-wait">${L('لا ألبومات. جرّب اسم فنان أو ألبوم آخر.')}</div>`;
+    return S.mediaAlbums.map(discAlbumCard).join('');
+  }
+
+  function paintDiscAlbums() {
+    const host = $('#discAlbums');
+    if (host) host.innerHTML = discAlbumsHTML();
+  }
+
+  async function loadDiscAlbums(q) {
+    if (!api.mediaSearch) return;
+    S.mediaQuery = q == null ? (S.mediaQuery || '') : String(q);
+    const qt = S.mediaQuery.trim();
+    if (!qt) {
+      S.mediaAlbums = [];
+      paintDiscAlbums();
+      return;
+    }
+    S.mediaAlbums = null;
+    paintDiscAlbums();
+    let res = null;
+    try { res = await api.mediaSearch(qt); } catch (e) { res = null; }
+    if (S.mediaQuery.trim() !== qt) return;
+    S.mediaAlbums = (res && res.albums) || [];
+    paintDiscAlbums();
+  }
+
+  function ensureDiscMedia() {
+    if (api.mediaSearch) {
+      if (S.mediaAlbums === undefined) loadDiscAlbums(S.mediaQuery || '');
+      else paintDiscAlbums();
+    }
+    if (api.mediaArtists) {
+      if (S.mediaArtists === undefined) loadDiscArtists();
+      else paintDiscArtists();
+    }
+  }
+
+  async function openDiscAlbum(id) {
+    const info = (S.mediaAlbums || []).find((a) => String(a.id) === String(id))
+      || (((S.artistOpen && S.artistOpen.albums) || []).find((a) => String(a.id) === String(id)))
+      || { id: String(id), title: '', artist: '', cover: '' };
+    S.albumOpen = { id: String(id), title: info.title, artist: info.artist, cover: info.cover, tracks: [], loading: true };
+    renderView(true, false);
+    let res = null;
+    try { res = api.mediaAlbum ? await api.mediaAlbum(id) : null; } catch (e) { res = null; }
+    if (!S.albumOpen || S.albumOpen.id !== String(id)) return;
+    const tracks = (res && res.tracks) || [];
+    tracks.forEach((o) => addOnlineTrack(o));
+    S.albumOpen = {
+      id: String(id),
+      title: (res && res.title) || info.title,
+      artist: (res && res.artist) || info.artist,
+      cover: (res && res.cover) || info.cover,
+      tracks,
+      loading: false
+    };
+    renderView(false, false);
+  }
+
+  function viewDiscAlbum() {
+    const a = S.albumOpen;
+    if (!a) return '';
+    const rows = a.loading
+      ? `<div class="disc-wait">${L('جاري جلب أغاني الألبوم…')}</div>`
+      : (a.tracks.length
+        ? `<div class="tlist">${a.tracks.map((o) => `<div class="trow online-row" data-act="play-online" data-id="${esc(o.id)}">
+            <span class="tart" data-act="play-online" data-id="${esc(o.id)}">${o.cover ? `<img class="art" src="${esc(o.cover)}" alt="" loading="lazy" />` : `<span class="art ph">${ICON.note}</span>`}</span>
+            <span class="tmain"><b>${esc(o.title)}</b><small>${esc(o.artist || '')}${o.duration ? ' · ' + fmt(o.duration) : ''}</small></span>
+            <button class="tplay" data-act="download-online" data-id="${esc(o.id)}" title="${L('تنزيل')}">${ICON.download}</button>
+            <button class="tplay" data-act="play-online" data-id="${esc(o.id)}" title="${L('تشغيل')}">${ICON.play}</button>
+          </div>`).join('')}</div>`
+        : `<div class="empty small"><p>${L('لا نتائج.')}</p></div>`);
+    return `<div class="disc-page disc-album-view">
+      <button class="back-btn" data-act="disc-album-back" style="align-self:flex-start;margin:0">${ICON.chev} ${L('رجوع إلى الألبومات')}</button>
+      <div class="dalbum-page">
+        <div class="dalbum-hero">
+          <div class="dalbum-hero-art">${a.cover ? `<img class="art" src="${esc(a.cover)}" alt="" />` : `<span class="art ph">${ICON.note}</span>`}</div>
+          <div class="dalbum-hero-txt">
+            <small>${L('ألبوم')}</small>
+            <h1>${esc(a.title || L('ألبوم غير معروف'))}</h1>
+            <p>${esc(a.artist || L('فنان غير معروف'))}${a.tracks.length ? ' · ' + LF('الأغاني {n}', { n: a.tracks.length }) : ''}</p>
+          </div>
+        </div>
+        <div class="dalbum-tracks">${rows}</div>
+      </div>
+    </div>`;
+  }
+
+  /* ----- أشهر المغنين والرابرز ----- */
+
+  function discArtistCard(a, i) {
+    return `<button class="dartist" data-act="disc-artist" data-id="${esc(a.id)}" title="${esc(a.name)}">
+      <span class="dartist-art">${a.picture ? `<img class="art" src="${esc(a.picture)}" alt="" loading="lazy" />` : `<span class="art ph">${ICON.note}</span>`}<span class="dartist-play">${ICON.play}</span></span>
+      <b>${esc(a.name)}</b>
+      ${i != null ? `<small>#${i + 1}</small>` : ''}
+    </button>`;
+  }
+
+  function discArtistsHTML() {
+    if (S.mediaArtists === undefined || S.mediaArtists === null) return `<div class="disc-wait">${L('جاري جلب المغنين…')}</div>`;
+    if (!S.mediaArtists.length) return `<div class="disc-wait">${L('لا مغنين.')}</div>`;
+    return S.mediaArtists.map((a, i) => discArtistCard(a, i)).join('');
+  }
+
+  function paintDiscArtists() {
+    const host = $('#discArtists');
+    if (host) host.innerHTML = discArtistsHTML();
+  }
+
+  async function loadDiscArtists() {
+    if (!api.mediaArtists) return;
+    S.mediaArtists = null;
+    paintDiscArtists();
+    let res = null;
+    try { res = await api.mediaArtists(); } catch (e) { res = null; }
+    S.mediaArtists = (res && res.artists) || [];
+    paintDiscArtists();
+  }
+
+  async function openDiscArtist(id) {
+    const info = (S.mediaArtists || []).find((a) => String(a.id) === String(id)) || { id: String(id), name: '', picture: '', fans: 0 };
+    S.albumOpen = null;
+    S.artistOpen = { id: String(id), name: info.name, picture: info.picture, fans: info.fans || 0, tracks: [], albums: [], loading: true };
+    renderView(true, false);
+    let res = null;
+    try { res = api.mediaArtist ? await api.mediaArtist(id) : null; } catch (e) { res = null; }
+    if (!S.artistOpen || S.artistOpen.id !== String(id)) return;
+    const tracks = (res && res.tracks) || [];
+    tracks.forEach((o) => addOnlineTrack(o));
+    S.artistOpen = {
+      id: String(id),
+      name: (res && res.name) || info.name,
+      picture: info.picture,
+      fans: info.fans || 0,
+      tracks,
+      albums: (res && res.albums) || [],
+      loading: false
+    };
+    renderView(false, false);
+  }
+
+  function viewDiscArtist() {
+    const a = S.artistOpen;
+    if (!a) return '';
+    const rows = a.loading
+      ? `<div class="disc-wait">${L('جاري جلب أغاني الفنان…')}</div>`
+      : (a.tracks.length
+        ? `<div class="tlist">${a.tracks.map((o) => `<div class="trow online-row" data-act="play-online" data-id="${esc(o.id)}">
+            <span class="tart" data-act="play-online" data-id="${esc(o.id)}">${o.cover ? `<img class="art" src="${esc(o.cover)}" alt="" loading="lazy" />` : `<span class="art ph">${ICON.note}</span>`}</span>
+            <span class="tmain"><b>${esc(o.title)}</b><small>${esc(o.artist || '')}${o.duration ? ' · ' + fmt(o.duration) : ''}</small></span>
+            <button class="tplay" data-act="download-online" data-id="${esc(o.id)}" title="${L('تنزيل')}">${ICON.download}</button>
+            <button class="tplay" data-act="play-online" data-id="${esc(o.id)}" title="${L('تشغيل')}">${ICON.play}</button>
+          </div>`).join('')}</div>`
+        : `<div class="empty small"><p>${L('لا نتائج.')}</p></div>`);
+    const albs = (!a.loading && a.albums && a.albums.length)
+      ? `<div class="sec-head"><h2>${L('ألبومات الفنان')}</h2></div><div class="disc-albums">${a.albums.map(discAlbumCard).join('')}</div>`
+      : '';
+    return `<div class="disc-page disc-artist-view">
+      <button class="back-btn" data-act="disc-artist-back" style="align-self:flex-start;margin:0">${ICON.chev} ${L('رجوع إلى المغنين')}</button>
+      <div class="dalbum-hero">
+        <div class="dalbum-hero-art dartist-hero-art">${a.picture ? `<img class="art" src="${esc(a.picture)}" alt="" />` : `<span class="art ph">${ICON.note}</span>`}</div>
+        <div class="dalbum-hero-txt">
+          <small>${L('فنان')}</small>
+          <h1>${esc(a.name || L('فنان غير معروف'))}</h1>
+          <p>${L('أشهر أغانيه')}${a.tracks.length ? ' · ' + LF('الأغاني {n}', { n: a.tracks.length }) : ''}</p>
+        </div>
+      </div>
+      ${albs}
+      ${rows}
+    </div>`;
+  }
+
+  function paintDiscoverLoading(on) {
+    const btn = $('#discRefresh');
+    if (btn) {
+      btn.disabled = !!on;
+      btn.classList.toggle('is-loading', !!on);
+    }
+  }
+
+  function viewDiscover() {
+    if (S.albumOpen) return viewDiscAlbum();
+    if (S.artistOpen) return viewDiscArtist();
+    const d = (S.discover && S.discover.data) || null;
+    const loading = !d || (S.discover && S.discover.loading);
+    let h = `<div class="disc-page">
+      <div class="disc-head">
+        <div class="disc-head-txt">
+          <h1>${L('استكشاف')}</h1>
+          <p>${L('ترند العالم، الأكثر استماعًا على Spotify، ومقترحات حسب ذوقك.')}</p>
+        </div>
+        <button class="disc-refresh${loading && d ? ' is-loading' : ''}" id="discRefresh" data-act="discover-refresh" title="${L('تحديث')}">${ICON.scan}<span>${L('تحديث')}</span></button>
+      </div>`;
+    h += `<div class="disc-media">
+      <div class="disc-sec-head"><h2>${L('ألبومات وفنانون')}</h2><span>${L('ابحث باسم الألبوم أو الفنان واستمع إلى أغانيه')}</span></div>
+      <div class="search disc-search"><span>${ICON.search}</span><input id="discMediaSearch" placeholder="${L('ابحث عن ألبوم أو فنان…')}" value="${esc(S.mediaQuery || '')}" /></div>
+      <div class="disc-albums" id="discAlbums">${discAlbumsHTML()}</div>
+    </div>`;
+    h += `<div class="disc-artists">
+      <div class="disc-sec-head"><h2>${L('أشهر المغنين والرابرز')}</h2><span>${L('الأكثر شهرة عالميًا الآن')}</span></div>
+      <div class="disc-artists-grid" id="discArtists">${discArtistsHTML()}</div>
+    </div>`;
+    if (!d) {
+      h += `<div class="disc-skel">${'<div class="disc-skel-card"><i></i><b></b><span></span></div>'.repeat(5)}</div>
+        <p class="disc-wait">${L('جاري جلب الترند والمقترحات من الإنترنت…')}</p>`;
+      return h + '</div>';
+    }
+    const section = (key, title, sub, items, badge) => {
+      if (!items || !items.length) return '';
+      return `<section class="disc-sec" data-sec="${key}">
+        <div class="disc-sec-head"><h2>${badge ? `<span class="disc-sec-badge">${badge}</span>` : ''}${title}</h2><span>${sub}</span></div>
+        <div class="disc-grid">${items.map(discCard).join('')}</div>
+      </section>`;
+    };
+    const tr = d.trending || [];
+    const basis = (d.topArtists && d.topArtists.length) ? d.topArtists.join('، ') : '';
+    h += section('trending', L('ترند العالم الآن'), L('الأكثر استماعًا حول العالم'), tr, '🔥');
+    h += section('spotify', L('مشهور على Spotify'), L('أعلى 10 عالميًا اليوم'), d.spotify, 'Spotify');
+    h += section('forYou', L('مقترحات لك'), basis ? LF('حسب ما تستمع له: {names}', { names: basis }) : L('اختيارات قد تعجبك'), d.forYou, '♫');
+    if (!top && !(d.spotify && d.spotify.length) && !(d.forYou && d.forYou.length)) h += `<div class="empty small"><p>${L('تعذر جلب البيانات. تحقق من الاتصال وأعد المحاولة.')}</p></div>`;
+    else h += `<div class="disc-more" id="discMore" data-act="disc-more" role="button">${L('اسحب للأسفل أو اضغط لتحميل المزيد')}</div>`;
+    return h + '</div>';
+  }
+
   function viewSongs() {
     const opts = [['title', 'الاسم'], ['artist', 'الفنان'], ['album', 'الألبوم'], ['recent', 'أضيف حديثاً'], ['plays', 'الأكثر تشغيلاً'], ['duration', 'المدة']];
     return `<div class="page-head">
@@ -1181,7 +1591,7 @@
   function addOnlineTrack(o) {
     if (byId.has(o.id)) return byId.get(o.id);
     const t = { id: o.id, title: o.title, artist: o.artist || '', album: o.album || '', duration: o.duration || 0, cover: o.cover || '', url: o.stream || o.preview, online: true, videoId: o.videoId || '' };
-    T.push(t);
+    // لا تضيف أغاني الإنترنت إلى المكتبة/القوائم — تبقى متاحة للبث فقط.
     byId.set(t.id, t);
     return t;
   }
@@ -1199,7 +1609,7 @@
     if (au && au.length) {
       html += au.map((o) => { addOnlineTrack(o); return `<div class="trow online-row" data-act="play-online" data-id="${esc(o.id)}" style="cursor:pointer">
         <span class="tart" data-act="play-online" data-id="${esc(o.id)}">${o.cover ? `<img class="art" src="${esc(o.cover)}" alt="" />` : `<span class="art ph">${ICON.note}</span>`}</span>
-        <span class="tmain"><b>${esc(o.title)}</b><small>${esc(o.artist || '')} · ${L('كاملة')}</small></span>
+        <span class="tmain"><b>${esc(o.title)}</b><small>${esc(o.artist || '')} · ${L('كاملة')}${o.original === false ? ' · ' + L('نسخة') : ''}</small></span>
         <button class="tplay" data-act="download-online" data-id="${esc(o.id)}" title="${L('تنزيل')}">${ICON.download}</button>
         <button class="tplay" data-act="play-online" data-id="${esc(o.id)}" title="${L('تشغيل')}">${ICON.play}</button>
       </div>`; }).join('');
@@ -1265,17 +1675,6 @@
     </div>`).join('')}</div>`;
   }
 
-  function viewArtists() {
-    const list = artists();
-    if (!list.length) return `<div class="empty small"><p>${L('لا فنانين بعد.')}</p></div>`;
-    return `<div class="page-head"><h1>${L('الفنانين')} <span class="count">${list.length}</span></h1></div>
-    <div class="tlist">${list.map((a) => `<div class="arow" data-act="open" data-kind="artist" data-key="${esc(a.name)}">
-      <span class="tart">${a.cover ? `<img class="art" src="${a.cover}" alt="" />` : `<span class="art ph">${ICON.person}</span>`}</span>
-      <span class="tmain"><b>${esc(a.name || L('فنان غير معروف'))}</b><small>${LF('الأغاني {n}', { n: a.tracks.length })}</small></span>
-      <span class="tmore">${ICON.chev}</span>
-    </div>`).join('')}</div>`;
-  }
-
   function viewCollection() {
     const c = collectionData(S.view);
     if (!c) return `<div class="empty small"><p>${L('هذه القائمة غير موجودة.')}</p></div>`;
@@ -1336,7 +1735,7 @@
     return new Promise((resolve) => {
       const back = document.createElement('div');
       back.className = 'modal-back';
-      back.innerHTML = `<div class="modal">${html}</div>`;
+      back.innerHTML = `<div class="modal"><button class="modal-x" data-modal="cancel" title="${L('إغلاق')}" aria-label="${L('إغلاق')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${html}</div>`;
       document.body.appendChild(back);
       back.addEventListener('click', (e) => {
         if (e.target === back) {
@@ -1387,8 +1786,7 @@
     const body = list.length
       ? `<div class="plist">${list.map((p) => `<div class="pitem"><span>${esc(pathName(p.path))}</span><small dir="ltr">${esc(p.path)}</small></div>`).join('')}</div>`
       : `<p class="mtext">${L('لا توجد مشاكل. كل ملفات الموسيقى تعمل.')}</p>`;
-    await modal(`<h3>${L('المشاكل')} <span class="count">${list.length}</span></h3>${body}
-      <div class="mrow"><button class="btn primary" data-modal="cancel">${L('إغلاق')}</button></div>`);
+    await modal(`<h3>${L('المشاكل')} <span class="count">${list.length}</span></h3>${body}`);
   }
 
   async function showAbout() {
@@ -1403,8 +1801,7 @@
         <div class="pitem"><span>${L('المجلدات')}</span><small>${ST.folders.length}</small></div>
         <div class="pitem"><span>${L('مكان حفظ البيانات')}</span><small dir="ltr">${esc(info.dataDir || '')}</small></div>
         <div class="pitem"><span>${L('الإصدار')}</span><small>${esc(info.version || '1.0.0')}</small></div>
-      </div>
-      <div class="mrow"><button class="btn primary" data-modal="cancel">${L('إغلاق')}</button></div>`);
+      </div>`);
   }
 
   /* ================= الإجراءات ================= */
@@ -1556,6 +1953,7 @@
     if (res && res.ok && res.added) {
       S.scan = { done: 0, total: 0 };
       paintScan();
+      await refreshFolders();
       toast(L('أُضيف المجلد. جاري الفحص…'));
     } else if (res && res.ok) {
       toast(L('المجلد موجود في المكتبة'));
@@ -1646,6 +2044,7 @@
           S.scan = { done: 0, total: 0 };
           paintScan();
           await api.removeFolder(path);
+          await refreshFolders();
           toast(L('أُزيل المجلد'));
         }
       }
@@ -1703,7 +2102,24 @@
     }
 
     if (act === 'go-home') return setView({ name: 'home' });
-    if (act === 'tab') return setView({ name: el.dataset.tab });
+    if (act === 'tab') {
+      const name = el.dataset.tab;
+      setView({ name });
+      if (name === 'discover') { S.albumOpen = null; S.artistOpen = null; loadDiscover(false); }
+      return;
+    }
+    if (act === 'discover-refresh') {
+      S.albumOpen = null;
+      S.artistOpen = null;
+      S.mediaArtists = undefined;
+      loadDiscAlbums(S.mediaQuery || '');
+      return loadDiscover(true);
+    }
+    if (act === 'disc-album') { return openDiscAlbum(el.dataset.id); }
+    if (act === 'disc-album-back') { S.albumOpen = null; renderView(false, false); return; }
+    if (act === 'disc-artist') { return openDiscArtist(el.dataset.id); }
+    if (act === 'disc-artist-back') { S.artistOpen = null; renderView(false, false); return; }
+    if (act === 'disc-more') { return loadMoreDiscover(); }
     if (act === 'back') {
       const to = S.backTo || 'home';
       S.backTo = null;
@@ -1812,11 +2228,42 @@
       const id = el.dataset.id;
       const t = id ? byId.get(id) : null;
       if (!t || !api.downloadTrack) return;
+      const prevHtml = el.innerHTML;
+      el.disabled = true;
+      el.innerHTML = '<span class="dl-spin" style="display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite"></span>';
       toast(L('جاري التنزيل…'));
       api.downloadTrack({ url: t.url, videoId: t.videoId || '', title: t.title, artist: t.artist }).then((r) => {
-        if (r && r.ok) toast(L('تم التنزيل إلى مجلد الموسيقى'));
-        else toast(L('فشل التنزيل'));
-      }).catch(() => toast(L('فشل التنزيل')));
+        el.disabled = false;
+        el.innerHTML = prevHtml;
+        if (r && r.ok) {
+          toast(L('تم تنزيل: ') + (r.path ? r.path.split(/[\\/]/).pop() : L('الأغنية')));
+          refreshFolders();
+          // انقل الكلمات وضبط المزامنة من نسخة البث إلى الملف المنزّل.
+          const norm = (p) => String(p || '').replace(/\\/g, '/').toLowerCase();
+          const want = norm(r.path);
+          setTimeout(() => {
+            try {
+              const local = T.find((x) => x.path && norm(x.path) === want);
+              if (!local) return;
+              if (t.lyrics && !local.lyrics) local.lyrics = t.lyrics;
+              if (t.cover && !local.cover) {
+                local.cover = t.cover;
+                if (!ST.overrides) ST.overrides = {};
+                ST.overrides[local.id] = Object.assign({}, ST.overrides[local.id], { cover: t.cover });
+              }
+              if (!ST.lyricsOffsets) ST.lyricsOffsets = {};
+              const srcOff = typeof ST.lyricsOffsets[t.id] === 'number' ? ST.lyricsOffsets[t.id] : 0;
+              ST.lyricsOffsets[local.id] = srcOff;
+              save();
+            } catch (e) {}
+          }, 700);
+        }
+        else toast(L('فشل التنزيل') + (r && r.error ? ': ' + r.error : ''));
+      }).catch((e) => {
+        el.disabled = false;
+        el.innerHTML = prevHtml;
+        toast(L('فشل التنزيل') + ': ' + (e && e.message ? e.message : e));
+      });
       return;
     }
     if (act === 'ov-eq') return openEq();
@@ -1861,6 +2308,73 @@
       drawEditorWave();
       return;
     }
+    if (act === 'ed-play') {
+      const t = currentTrack();
+      if (!t) return;
+      if (!audio.paused) { audio.pause(); return; }
+      const s = Number(($('#edStart') || {}).value) || 0;
+      const e = Number(($('#edEnd') || {}).value) || (t.duration || 0);
+      const cur = Number(audio.currentTime) || 0;
+      if (cur < s || cur >= e - 0.05) { try { audio.currentTime = s; } catch (err) {} }
+      audio.playbackRate = Math.min(2, Math.max(0.5, Number(($('#edSpeed') || {}).value) || 1));
+      if (edStopAt) { audio.removeEventListener('timeupdate', edStopAt); edStopAt = null; }
+      edStopAt = () => { if (audio.currentTime >= e - 0.02) { audio.pause(); audio.removeEventListener('timeupdate', edStopAt); edStopAt = null; } };
+      audio.addEventListener('timeupdate', edStopAt);
+      audio.play().catch(() => toast(L('تعذر تشغيل الملف')));
+      return;
+    }
+    if (act === 'ed-prev') { prevTrack(); return; }
+    if (act === 'ed-next') { nextTrack(); return; }
+    if (act === 'ed-crop') {
+      const t = currentTrack();
+      if (!t) return;
+      const dur = t.duration || 0;
+      const s = Math.max(0, Number(($('#edStart') || {}).value) || 0);
+      const e = Math.min(dur, Number(($('#edEnd') || {}).value) || dur);
+      if (e - s < 0.2) return toast(L('التحديد قصير جدًا'));
+      if (s <= 0.05 && e >= dur - 0.05) return toast(L('حدد الجزء الذي تريد قصه من منتصف الأغنية'));
+      edPushUndo();
+      edAddCut(s, e);
+      const stEl = $('#edStart'); if (stEl) stEl.value = '0';
+      const enEl = $('#edEnd'); if (enEl) enEl.value = dur ? dur.toFixed(1) : '0';
+      edDrag = null;
+      syncEditorInputs();
+      drawEditorWave();
+      toast(L('قُص المقطع'));
+      return;
+    }
+    if (act === 'ed-fade-in' || act === 'ed-fade-out') {
+      edFadeKind = act === 'ed-fade-in' ? 'in' : 'out';
+      return openSheet('edfade');
+    }
+    if (act === 'ed-fade-apply') {
+      const el2 = $('#' + (edFadeKind === 'in' ? 'edFadeIn' : 'edFadeOut'));
+      if (!el2) return;
+      let sec = Number(($('#edFadeSec') || {}).value) || 0;
+      if (sec < 0) sec = 0;
+      if (sec > 30) sec = 30;
+      edPushUndo();
+      el2.value = sec ? String(sec) : '0';
+      closeSheet();
+      syncEditorInputs();
+      drawEditorWave();
+      if (S.view.name === 'editor') edTick();
+      return;
+    }
+    if (act === 'ed-undo') {
+      if (!edHist.length) return;
+      edFuture.push(edSnap());
+      edApply(edHist.pop());
+      return;
+    }
+    if (act === 'ed-redo') {
+      if (!edFuture.length) return;
+      edHist.push(edSnap());
+      edApply(edFuture.pop());
+      return;
+    }
+    if (act === 'ed-delete') { if (S.current) trashCurrent(); return; }
+    if (act === 'ed-effects') return openEq();
     if (act === 'ed-play-sel') {
       const s = Number(($('#edStart') || {}).value) || 0;
       const e = Number(($('#edEnd') || {}).value) || 0;
@@ -1873,6 +2387,23 @@
     if (act === 'ed-zoom-in') { edZoom = Math.min(8, edZoom * 2); drawEditorWave(); return; }
     if (act === 'ed-zoom-out') { edZoom = Math.max(1, edZoom / 2); drawEditorWave(); return; }
     if (act === 'ed-zoom-fit') { edZoom = 1; drawEditorWave(); return; }
+    if (act === 'ed-set-start' || act === 'ed-set-end') {
+      const t = currentTrack();
+      if (!t) return;
+      const dur = t.duration || 0;
+      const cur = Math.max(0, Math.min(Number(audio.currentTime) || 0, dur));
+      const stEl = $('#edStart');
+      const enEl = $('#edEnd');
+      const st = Number((stEl || {}).value) || 0;
+      const en = Number((enEl || {}).value) || dur;
+      if (act === 'ed-set-start') {
+        if (stEl) stEl.value = Math.max(0, Math.min(cur, en - 0.1)).toFixed(1);
+      } else {
+        if (enEl) enEl.value = Math.min(dur || cur, Math.max(cur, st + 0.1)).toFixed(1);
+      }
+      drawEditorWave();
+      return;
+    }
     if (act === 'lang-pick') return setLang(el.dataset.lang);
     if (act === 'sleep-quick') return startSleep(Number(el.dataset.min) * 60);
     if (act === 'sleep-start') {
@@ -2209,12 +2740,7 @@
     }
     S.lyricsActiveIdx = -1;
     syncLyrics();
-    // Auto-align lyrics to audio onset once per track (no manual fixing needed)
-    try {
-      if (parsed.synced && t && !(ST.lyricsOffsets && typeof ST.lyricsOffsets[t.id] === 'number')) {
-        autoAlignLyrics(t, parsed);
-      }
-    } catch (e) {}
+    // لا محاذاة تلقائية: أوقات LRC الأصلية هي المعتمدة.
     // drag-to-close from top
     if (back && !back._lyricsDragBound) {
       back._lyricsDragBound = true;
@@ -2386,7 +2912,7 @@
     audio.addEventListener('pause', () => {
       S.playing = false;
       savePos();
-      stopFootViz();
+      startFootViz();
       paintPlayer();
       syncPlayingClasses();
     });
@@ -2405,7 +2931,7 @@
       if (t && audio.error) toast(LF('تعذر تشغيل: {title}', { title: t.title }));
     });
 
-    setInterval(savePos, 5000);
+    setInterval(savePos, 15000);
 
     if ('mediaSession' in navigator) {
       const ms = navigator.mediaSession;
@@ -2501,7 +3027,7 @@
   }
 
   function sheetHead(title, extra) {
-    return `<div class="sheet-grab"></div><h3><span>${title}</span>${extra || `<button class="sheet-x" data-act="sheet-close">${L('إغلاق')}</button>`}</h3>`;
+    return `<div class="sheet-grab"></div><h3><span>${title}</span>${extra || `<button class="sheet-x" data-act="sheet-close" title="${L('إغلاق')}" aria-label="${L('إغلاق')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}</h3>`;
   }
 
   function renderSheet() {
@@ -2603,6 +3129,16 @@
         `<div class="lyrics-box">${t && t.lyrics ? esc(t.lyrics) : L('لا توجد كلمات محفوظة داخل ملف هذه الأغنية.')}</div>`;
     } else if (sheetType === 'account') {
       h = `<div id="cloudCard">${cloudSheetHTML()}</div>`;
+    } else if (sheetType === 'edfade') {
+      const isIn = edFadeKind === 'in';
+      const cur = Number(($('#' + (isIn ? 'edFadeIn' : 'edFadeOut')) || {}).value) || 0;
+      h = sheetHead(L(isIn ? 'تلاشي البداية' : 'تلاشي النهاية')) +
+        `<div class="ed-fade-sheet">
+          <div class="ed-fade-val"><b id="edFadeVal">${cur.toFixed(1)}</b><span>${L('ثانية')}</span></div>
+          <input type="range" id="edFadeSec" class="ed-range" min="0" max="30" step="0.5" value="${cur}" />
+          <div class="ed-fade-ticks"><span>0</span><span>15</span><span>30</span></div>
+          <div class="mrow"><button class="btn primary" data-act="ed-fade-apply">${L('تطبيق')}</button><button class="btn" data-act="sheet-close">${L('إلغاء')}</button></div>
+        </div>`;
     } else if (sheetType === 'tags') {
       if (!t) return;
       h = sheetHead(L('تعديل الوسوم')) +
@@ -2628,7 +3164,7 @@
         paintPlayer();
       });
     }
-    host.querySelectorAll('.sh-form input').forEach((inp) => {
+    host.querySelectorAll('#tagTitle, #tagArtist, #tagAlbum').forEach((inp) => {
       inp.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -2636,6 +3172,21 @@
         }
       });
     });
+    const fadeInp = host.querySelector('#edFadeSec');
+    if (fadeInp) {
+      fadeInp.addEventListener('input', () => {
+        const v = host.querySelector('#edFadeVal');
+        if (v) v.textContent = (Number(fadeInp.value) || 0).toFixed(1);
+      });
+      fadeInp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const ap = host.querySelector('[data-act="ed-fade-apply"]');
+          if (ap) ap.click();
+        }
+      });
+      setTimeout(() => { try { fadeInp.focus(); } catch (err) {} }, 60);
+    }
   }
 
   /* ================= سرعة، موضوع، نوم ================= */
@@ -2749,11 +3300,15 @@
   async function trashTrack(id) {
     const t = byId.get(id);
     if (!t) return;
-    const ok = await askConfirm(L('حذف من الجهاز'), LF('سيُنقل ملف "{title}" إلى سلة المحذوفات. هل تريد المتابعة؟', { title: t.title }), L('حذف'));
+    const ok = await askConfirm(L('حذف من الجهاز'), LF('سيُحذف ملف "{title}" نهائيًا. هل تريد المتابعة؟', { title: t.title }), L('حذف'));
     if (!ok) return;
     closeSheet();
     const wasCurrent = S.current === id;
-    if (wasCurrent) audio.pause();
+    if (wasCurrent) {
+      // أفلت الملف قبل الحذف حتى لا يبقى مقفولاً على Windows.
+      try { audio.pause(); } catch (e) {}
+      try { audio.removeAttribute('src'); audio.load(); } catch (e) {}
+    }
     S.scan = { done: 0, total: 0 };
     paintScan();
     let res = null;
@@ -2777,6 +3332,7 @@
       if (overlayOpen) closeOverlay();
       paintPlayer();
     }
+    if (S.view.name === 'editor') renderView();
     toast(L('نُقل الملف إلى سلة المحذوفات'));
   }
 
@@ -2813,22 +3369,10 @@
     }
   }
 
-  async function exportEdited() {
-    const t = currentTrack();
-    if (!t) return toast(L('لا توجد أغنية'));
-    const start = Math.max(0, Number(($('#edStart') || {}).value) || 0);
-    const endIn = Number(($('#edEnd') || {}).value) || 0;
-    const fadeIn = Math.max(0, Number(($('#edFadeIn') || {}).value) || 0);
-    const fadeOut = Math.max(0, Number(($('#edFadeOut') || {}).value) || 0);
-    const vol = Math.min(1, Math.max(0, Number(($('#edVol') || {}).value) || 1));
-    const dur = t.duration || 0;
-    const end = endIn > 0 ? Math.min(endIn, dur || endIn) : (dur || endIn);
-    if (end <= start) return toast(L('نهاية القص يجب أن تكون بعد البداية'));
-
-    toast(L('جاري التصدير…'));
+  async function decodeAudioFile(pathIn) {
     let b64 = '';
-    try { b64 = await api.readFile(t.path); } catch (e) { b64 = ''; }
-    if (!b64) return toast(L('تعذر قراءة الملف'));
+    try { b64 = await api.readFile(pathIn); } catch (e) { b64 = ''; }
+    if (!b64) return null;
     const binary = atob(b64);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -2839,41 +3383,101 @@
       decoded = await ctx.decodeAudioData(bytes.buffer.slice(0));
       try { ctx.close(); } catch (e) {}
     } catch (e) {
-      return toast(L('تعذر فك تشفير الصوت'));
+      decoded = null;
     }
+    return decoded;
+  }
+
+  async function exportEdited() {
+    const t = currentTrack();
+    if (!t) return toast(L('لا توجد أغنية'));
+    if (!t.path) return toast(L('الحفظ متاح للأغاني المحلية فقط'));
+    const start = Math.max(0, Number(($('#edStart') || {}).value) || 0);
+    const endIn = Number(($('#edEnd') || {}).value) || 0;
+    const fadeIn = Math.max(0, Number(($('#edFadeIn') || {}).value) || 0);
+    const fadeOut = Math.max(0, Number(($('#edFadeOut') || {}).value) || 0);
+    const vol = Math.min(1, Math.max(0, Number(($('#edVol') || {}).value) || 1));
+    const speed = Math.min(2, Math.max(0.5, Number(($('#edSpeed') || {}).value) || 1));
+    const dur = t.duration || 0;
+    const end = endIn > 0 ? Math.min(endIn, dur || endIn) : (dur || endIn);
+    if (end <= start) return toast(L('نهاية القص يجب أن تكون بعد البداية'));
+    const segs = edSegments(start, end);
+    const segTotal = segs.reduce((x, sg) => x + (sg[1] - sg[0]), 0);
+    if (!segs.length || segTotal < 0.05) return toast(L('المقطع فارغ بعد القص'));
+    toast(L('جاري حفظ النسخة…'));
+    const decoded = await decodeAudioFile(t.path);
+    if (!decoded) return toast(L('تعذر فك تشفير الصوت'));
+    const Offline = window.OfflineAudioContext;
+    if (!Offline) return toast(L('الحفظ غير مدعوم في هذا الإصدار'));
     const sr = decoded.sampleRate;
     const ch = decoded.numberOfChannels;
-    const startFrame = Math.floor(start * sr);
-    const endFrame = Math.min(decoded.length, Math.floor(end * sr));
-    const length = Math.max(1, endFrame - startFrame);
-    const Offline = window.OfflineAudioContext;
-    if (!Offline) return toast(L('التصدير غير مدعوم في هذا الإصدار'));
-    const off = new Offline(ch, length, sr);
-    const src = off.createBufferSource();
-    src.buffer = decoded;
+    const outDur = segTotal / speed;
+    const outLen = Math.max(1, Math.ceil(outDur * sr));
+    const off = new Offline(ch, outLen, sr);
     const gain = off.createGain();
-    gain.gain.setValueAtTime(0, 0);
-    const fi = Math.min(fadeIn, length / sr);
-    const fo = Math.min(fadeOut, length / sr);
-    gain.gain.linearRampToValueAtTime(vol, fi * sr / sr || 0.0001);
-    if (fo > 0) {
-      gain.gain.setValueAtTime(vol, (length / sr) - fo);
-      gain.gain.linearRampToValueAtTime(0, length / sr);
+    const d1 = outLen / sr;
+    const fi = Math.min(fadeIn, d1);
+    const fo = Math.min(fadeOut, d1);
+    if (fi > 0) {
+      gain.gain.setValueAtTime(0, 0);
+      gain.gain.linearRampToValueAtTime(vol, fi);
     } else {
-      gain.gain.setValueAtTime(vol, length / sr);
+      gain.gain.setValueAtTime(vol, 0);
     }
-    src.connect(gain);
+    if (fo > 0) {
+      gain.gain.setValueAtTime(vol, Math.max(fi, d1 - fo));
+      gain.gain.linearRampToValueAtTime(0, d1);
+    }
     gain.connect(off.destination);
-    src.start(0, start, end - start);
+    let when = 0;
+    for (const sg of segs) {
+      const src = off.createBufferSource();
+      src.buffer = decoded;
+      src.playbackRate.value = speed;
+      src.connect(gain);
+      const len = sg[1] - sg[0];
+      src.start(when, sg[0], len);
+      when += len / speed;
+    }
     let rendered = null;
-    try { rendered = await off.startRendering(); } catch (e) { return toast(L('تعذر تصدير الصوت')) }
-    // encode WAV
+    try { rendered = await off.startRendering(); } catch (e) { return toast(L('تعذر حفظ الصوت')); }
     const wav = encodeWav(rendered);
-    const outB64 = btoa(String.fromCharCode.apply(null, new Uint8Array(wav)));
+    const u8 = new Uint8Array(wav);
+    let raw = '';
+    for (let i = 0; i < u8.length; i += 0x8000) {
+      raw += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    }
+    const outB64 = btoa(raw);
+    const origTitle = t.title || 'track';
+    const origArtist = t.artist || '';
+    const origAlbum = t.album || '';
+    const origCover = t.cover || '';
+    const fname = origTitle + ' - معدلة.wav';
     let res = null;
-    try { res = await api.saveEdited(outB64, t.title + '-edited.wav'); } catch (e) { res = null; }
-    if (res && res.ok) toast(L('تم التصدير') + ': ' + (res.path || ''));
-    else toast(L('تم إلغاء التصدير'));
+    try { res = await api.saveEdited(outB64, fname, { coverFrom: t.id }); } catch (e) { res = null; }
+    if (!res || !res.ok) { toast(L('تعذر حفظ النسخة')); return; }
+    toast(L('حُفظت النسخة المعدّلة في المكتبة'));
+    // الأغنية الأصلية تبقى كما هي، والنسخة المعدلة تُضاف إلى المكتبة.
+    const norm = (p) => String(p || '').replace(/\\/g, '/').toLowerCase();
+    const want = norm(res.path);
+    let nt = null;
+    for (let i = 0; i < 40 && !nt; i++) {
+      nt = T.find((x) => x.path && norm(x.path) === want) || null;
+      if (!nt) await new Promise((r) => setTimeout(r, 150));
+    }
+    if (!nt && res.id) nt = byId.get(res.id) || null;
+    if (!nt) return;
+    if (!ST.overrides) ST.overrides = {};
+    const ov = { title: origTitle + ' - معدلة' };
+    if (origArtist) ov.artist = origArtist;
+    if (origAlbum) ov.album = origAlbum;
+    if (origCover) ov.cover = origCover;
+    ST.overrides[nt.id] = Object.assign({}, ST.overrides[nt.id], ov);
+    applyOverride(nt);
+    save();
+    load(nt.id, false);
+    if (S.view.name !== 'editor') setView({ name: 'editor' });
+    toast(L('النسخة المعدّلة جاهزة في المكتبة'));
   }
 
   function encodeWav(buffer) {
@@ -3130,239 +3734,561 @@
         <button class="btn primary" data-act="tab" data-tab="songs">${L('الذهاب إلى الأغاني')}</button></div>`;
     }
     const dur = t.duration || 0;
-    return `<div class="page-head"><h1>${L('تحرير الصوت')}</h1></div>
-      <div class="coll-hero" style="max-width:760px;margin:0 auto 20px">
-        <div class="coll-art" style="width:150px;height:150px">${art(t)}</div>
-        <h1 style="font-size:22px">${esc(t.title)}</h1>
-        <div class="coll-sub">${esc(t.artist || L('فنان غير معروف'))}</div>
+    return `<div class="ed-page">
+      <div class="ed-top">
+        <button class="ed-back" data-act="back" title="${L('رجوع')}">${ICON.back}</button>
+        <h1>${L('محرر الموسيقى')}</h1>
+        <button class="ed-save" data-act="editor-export" title="${L('حفظ')}">${ICON.save}<span>${L('حفظ')}</span></button>
       </div>
-      <div class="ed-wave-wrap" style="max-width:760px;margin:0 auto 16px">
-        <div class="ed-wave-tools">
-          <button class="btn small" data-act="ed-play-sel" title="${L('تشغيل التحديد')}">${ICON.play}</button>
-          <button class="btn small" data-act="ed-zoom-in">+</button>
-          <button class="btn small" data-act="ed-zoom-out">-</button>
-          <button class="btn small" data-act="ed-zoom-fit">${L('ملاءمة')}</button>
-          <span id="edZoomLbl" style="font-size:12px;color:#999;margin-inline-start:8px">1x</span>
-        </div>
-        <canvas id="edWave" width="760" height="220" style="width:100%;height:220px;background:#0b0b10;border-radius:10px;cursor:text;display:block"></canvas>
-        <div class="ed-wave-legend" style="display:flex;justify-content:space-between;font-size:11px;color:#888;margin-top:4px"><span id="edWaveStart">0:00</span><span id="edWaveEnd">0:00</span></div>
+      <div class="ed-cap">${L('تحديد المقطع')}</div>
+      <div class="ed-stage"><canvas id="edWave"></canvas></div>
+      <div class="ed-times">
+        <span class="ed-t0" id="edTime0">0:00</span>
+        <span class="ed-ta" id="edTimeA">0:00</span>
+        <span class="ed-tb" id="edTimeB">0:00</span>
+        <span class="ed-t1" id="edTime1">0:00</span>
       </div>
-      <div class="sh-form" style="max-width:520px;margin:0 auto">
-        <div class="sh-field"><label>${L('بداية القص (ثانية)')}</label><input id="edStart" type="number" min="0" step="0.1" value="0" /></div>
-        <div class="sh-field"><label>${L('نهاية القص (ثانية)')} (${L('المدة')}: ${fmt(dur)})</label><input id="edEnd" type="number" min="0" step="0.1" value="${dur ? dur.toFixed(1) : 0}" /></div>
-        <div class="sh-field"><label>${L('تلاشي في البداية (ثانية)')}</label><input id="edFadeIn" type="number" min="0" step="0.1" value="0" /></div>
-        <div class="sh-field"><label>${L('تلاشي في النهاية (ثانية)')}</label><input id="edFadeOut" type="number" min="0" step="0.1" value="2" /></div>
-        <div class="sh-field"><label>${L('مستوى الصوت')}</label><input id="edVol" type="range" min="0" max="1" step="0.01" value="1" /></div>
-        <p class="sh-note">${L('يُصدَّر الملف المحرَّر بصيغة WAV. لن تُحذف الأغنية الأصلية.')}</p>
-        <div class="mrow">
-          <button class="btn primary" data-act="editor-export">${L('تصدير')}</button>
-          <button class="btn" data-act="editor-reset">${L('إعادة تعيين')}</button>
+      <div class="ed-tools">
+        <button class="ed-tool" data-act="ed-crop" title="${L('قص')}"><i>${ICON.scissors}</i><span>${L('قص')}</span></button>
+        <button class="ed-tool" id="edFadeInBtn" data-act="ed-fade-in" title="${L('تلاشي البداية')}"><i>${ICON.fadeIn}</i><span>${L('تلاشي البداية')}</span></button>
+        <button class="ed-tool" id="edFadeOutBtn" data-act="ed-fade-out" title="${L('تلاشي النهاية')}"><i>${ICON.fadeOut}</i><span>${L('تلاشي النهاية')}</span></button>
+        <span class="ed-gap"></span>
+        <button class="ed-tool" data-act="ed-prev" title="${L('السابق')}"><i>${ICON.prev}</i><span>${L('السابق')}</span></button>
+        <button class="ed-tool play" data-act="ed-play" title="${L('تشغيل')}"><i id="edPlayIcon">${ICON.play}</i><span id="edPlayLbl">${L('تشغيل')}</span></button>
+        <button class="ed-tool" data-act="ed-next" title="${L('التالي')}"><i>${ICON.next}</i><span>${L('التالي')}</span></button>
+        <span class="ed-gap"></span>
+        <button class="ed-tool" data-act="ed-delete" title="${L('حذف')}"><i>${ICON.trash}</i><span>${L('حذف')}</span></button>
+        <button class="ed-tool" data-act="ed-effects" title="${L('تأثيرات')}"><i>${ICON.wand}</i><span>${L('تأثيرات')}</span></button>
+      </div>
+      <div class="ed-sliders">
+        <label class="ed-slider">
+          <span class="ed-sl-ic">${ICON.vol}</span>
+          <span class="ed-sl-label">${L('مستوى الصوت')}</span>
+          <input type="range" id="edVolRange" class="ed-range" min="0" max="100" step="1" value="100" />
+          <b id="edVolVal">100%</b>
+        </label>
+        <label class="ed-slider">
+          <span class="ed-sl-ic">${ICON.speed}</span>
+          <span class="ed-sl-label">${L('السرعة')}</span>
+          <input type="range" id="edSpdRange" class="ed-range" min="0.5" max="2" step="0.05" value="1" />
+          <b id="edSpdVal">1x</b>
+        </label>
+      </div>
+      <div class="ed-foot">
+        <div class="ed-track">
+          <span class="ed-art">${art(t)}</span>
+          <div class="ed-track-txt">
+            <b>${esc(t.title)}</b>
+            <small>${esc(t.artist || L('فنان غير معروف'))}${dur ? ' · ' + fmt(dur) : ''}</small>
+          </div>
         </div>
-      </div>`;
+        <div class="ed-history">
+          <button class="ed-hist" id="edUndoBtn" data-act="ed-undo" title="${L('تراجع')}">${ICON.undo}<span>${L('تراجع')}</span></button>
+          <button class="ed-hist" id="edRedoBtn" data-act="ed-redo" title="${L('إعادة')}">${ICON.redo}<span>${L('إعادة')}</span></button>
+        </div>
+      </div>
+      <input type="hidden" id="edStart" value="0" />
+      <input type="hidden" id="edEnd" value="${dur ? dur.toFixed(1) : 0}" />
+      <input type="hidden" id="edFadeIn" value="0" />
+      <input type="hidden" id="edFadeOut" value="0" />
+      <input type="hidden" id="edVol" value="1" />
+      <input type="hidden" id="edSpeed" value="1" />
+    </div>`;
   }
 
   /* ================= محرر الصوت: waveform ================= */
 
-  async function initEditor() {
+  function edSnap() {
     const t = currentTrack();
-    if (!t) return;
-    const c = $('#edWave');
-    if (!c) return;
-    const fit = () => {
-      const r = c.getBoundingClientRect();
-      if (r.width > 0) { c.width = Math.round(r.width); c.height = 220; }
+    const dur = (t && t.duration) || 0;
+    return {
+      a: Number(($('#edStart') || {}).value) || 0,
+      b: Number(($('#edEnd') || {}).value) || dur,
+      fi: Number(($('#edFadeIn') || {}).value) || 0,
+      fo: Number(($('#edFadeOut') || {}).value) || 0,
+      vol: Number(($('#edVol') || {}).value) || 1,
+      spd: Number(($('#edSpeed') || {}).value) || 1,
+      ra: edRange.a,
+      rb: edRange.b,
+      cuts: edCuts.map((c) => [c[0], c[1]])
     };
-    fit();
-    if (c._bound) { drawEditorWave(); return; }
-    c._bound = true;
-    window.addEventListener('resize', () => { fit(); drawEditorWave(); });
-    c.addEventListener('mousedown', (e) => {
-      const r = c.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width;
-      const dur = t.duration || 0;
-      const time = x * dur / edZoom + edOffset();
-      const start = Number(($('#edStart') || {}).value) || 0;
-      const end = Number(($('#edEnd') || {}).value) || dur;
-      const tol = 6 / r.width * (dur / edZoom);
-      if (Math.abs(time - start) < tol) edDrag = { which: 'start' };
-      else if (Math.abs(time - end) < tol) edDrag = { which: 'end' };
-      else {
-        const ns = Math.max(0, Math.min(time, dur));
-        const ne = Math.min(dur, ns + (end - start));
-        $('#edStart').value = ns.toFixed(1);
-        $('#edEnd').value = ne.toFixed(1);
-        syncEditorInputs();
-        edDrag = { which: 'move', off: time - start };
-      }
-    });
-    window.addEventListener('mousemove', (e) => {
-      if (!edDrag) return;
-      const c2 = $('#edWave');
-      if (!c2) return;
-      const r = c2.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width;
-      const dur = (currentTrack() && currentTrack().duration) || 0;
-      const time = Math.max(0, Math.min(dur, x * dur / edZoom + edOffset()));
-      const s = Number(($('#edStart') || {}).value) || 0;
-      const en = Number(($('#edEnd') || {}).value) || dur;
-      const len = Math.max(0.1, en - s);
-      if (edDrag.which === 'start') {
-        const ns = Math.max(0, Math.min(time, en - 0.1));
-        $('#edStart').value = ns.toFixed(1);
-      } else if (edDrag.which === 'end') {
-        const ne = Math.min(dur, Math.max(s + 0.1, time));
-        $('#edEnd').value = ne.toFixed(1);
-      } else if (edDrag.which === 'move') {
-        let ns = time - edDrag.off;
-        if (ns < 0) ns = 0;
-        let ne = ns + len;
-        if (ne > dur) { ne = dur; ns = dur - len; }
-        $('#edStart').value = ns.toFixed(1);
-        $('#edEnd').value = ne.toFixed(1);
-      }
-      syncEditorInputs();
-      drawEditorWave();
-    });
-    window.addEventListener('mouseup', () => { edDrag = null; });
+  }
 
-    // decode
-    await decodeEditorAudio();
+  function edApply(s) {
+    if (!s) return;
+    const set = (id, v) => { const el = $('#' + id); if (el) el.value = v; };
+    set('edStart', (+s.a || 0).toFixed(1));
+    set('edEnd', (+s.b || 0).toFixed(1));
+    set('edFadeIn', +s.fi || 0);
+    set('edFadeOut', +s.fo || 0);
+    set('edVol', +s.vol || 1);
+    set('edSpeed', +s.spd || 1);
+    edRange = { a: +s.ra || 0, b: +s.rb || 0 };
+    edCuts = Array.isArray(s.cuts) ? s.cuts.map((c) => [Number(c[0]) || 0, Number(c[1]) || 0]) : [];
+    const vr = $('#edVolRange'); if (vr) vr.value = Math.round((+s.vol || 1) * 100);
+    const sr = $('#edSpdRange'); if (sr) sr.value = +s.spd || 1;
+    applyEditorSliders();
+    syncEditorInputs();
     drawEditorWave();
   }
 
-  function edOffset() { return 0; }
+  function edAddCut(a, b) {
+    if (!(b > a)) return;
+    const list = edCuts.concat([[a, b]]).sort((x, y) => x[0] - y[0]);
+    const out = [];
+    for (const c of list) {
+      const last = out[out.length - 1];
+      if (last && c[0] <= last[1] + 0.01) last[1] = Math.max(last[1], c[1]);
+      else out.push([c[0], c[1]]);
+    }
+    edCuts = out;
+  }
+
+  function edSegments(start, end) {
+    const segs = [];
+    let cur = start;
+    for (const c of edCuts) {
+      const ca = Math.max(start, c[0]);
+      const cb = Math.min(end, c[1]);
+      if (cb <= ca) continue;
+      if (ca > cur + 0.001) segs.push([cur, ca]);
+      cur = Math.max(cur, cb);
+    }
+    if (end > cur + 0.001) segs.push([cur, end]);
+    return segs;
+  }
+
+  function edTick() {
+    const t = currentTrack();
+    const dur = (t && t.duration) || 0;
+    const cur = Number(audio.currentTime) || 0;
+    for (const c of edCuts) {
+      if (cur >= c[0] && cur < c[1] - 0.02) {
+        if (!audio.paused) { try { audio.currentTime = Math.min(dur, c[1]); } catch (err) {} }
+        break;
+      }
+    }
+    const vol = Math.max(0, Math.min(1, Number(($('#edVol') || {}).value) || 1));
+    let g = vol;
+    const fi = Number(($('#edFadeIn') || {}).value) || 0;
+    const fo = Number(($('#edFadeOut') || {}).value) || 0;
+    const s = Number(($('#edStart') || {}).value) || 0;
+    const e = Number(($('#edEnd') || {}).value) || dur;
+    if (fi > 0 && cur < s + fi) g *= Math.max(0, Math.min(1, (cur - s) / fi));
+    if (fo > 0 && cur > e - fo) g *= Math.max(0, Math.min(1, (e - cur) / fo));
+    try { audio.volume = Math.max(0, Math.min(1, g)); } catch (err) {}
+  }
+
+  function edPushUndo() {
+    edHist.push(edSnap());
+    if (edHist.length > 80) edHist.shift();
+    edFuture.length = 0;
+    paintEditorHistory();
+  }
+
+  function paintEditorHistory() {
+    const u = $('#edUndoBtn');
+    const r = $('#edRedoBtn');
+    if (u) u.disabled = !edHist.length;
+    if (r) r.disabled = !edFuture.length;
+  }
+
+  function paintEditorPlay() {
+    const ic = $('#edPlayIcon');
+    const lb = $('#edPlayLbl');
+    const paused = audio.paused;
+    if (ic) ic.innerHTML = paused ? ICON.play : ICON.pause;
+    if (lb) lb.textContent = paused ? L('تشغيل') : L('إيقاف مؤقت');
+  }
+
+  function applyEditorSliders() {
+    const vr = $('#edVolRange');
+    const sr = $('#edSpdRange');
+    const vEl = $('#edVol');
+    const sEl = $('#edSpeed');
+    if (vr && vEl) vEl.value = String(Math.max(0, Math.min(1, (Number(vr.value) || 0) / 100)));
+    if (sr && sEl) sEl.value = String(Math.min(2, Math.max(0.5, Number(sr.value) || 1)));
+    const vv = $('#edVolVal');
+    if (vv && vr) vv.textContent = Math.round(Number(vr.value) || 0) + '%';
+    const sv = $('#edSpdVal');
+    if (sv && sr) sv.textContent = (Number(sr.value) || 1).toFixed(2).replace(/\.?0+$/, '') + 'x';
+  }
+
+  function edXToTime(x, w, dur) {
+    const span = Math.max(0.001, Math.min(edRange.b || dur, dur) - edRange.a);
+    const t = edRange.a + (x / Math.max(1, w)) * span;
+    return Math.max(0, Math.min(dur, t));
+  }
+
+  async function initEditor() {
+    fitEditorCanvas();
+    if (!initEditor.wired) {
+      initEditor.wired = true;
+      window.addEventListener('resize', () => { fitEditorCanvas(); drawEditorWave(); });
+      window.addEventListener('mousemove', (e) => {
+        if (!edDrag) return;
+        const c2 = $('#edWave');
+        if (!c2) return;
+        const t = currentTrack();
+        const dur = (t && t.duration) || 0;
+        if (!dur) return;
+        const r = c2.getBoundingClientRect();
+        const time = edXToTime(e.clientX - r.left, r.width, dur);
+        const s = Number(($('#edStart') || {}).value) || 0;
+        const en = Number(($('#edEnd') || {}).value) || dur;
+        const ra = Math.max(0, Math.min(edRange.a || 0, dur));
+        const rb = Math.max(ra, Math.min(edRange.b || dur, dur));
+        const st = $('#edStart');
+        const eEl = $('#edEnd');
+        if (edDrag.which === 'start') {
+          if (st) st.value = Math.max(ra, Math.min(time, en - 0.1)).toFixed(1);
+        } else if (edDrag.which === 'end') {
+          if (eEl) eEl.value = Math.min(rb, Math.max(s + 0.1, time)).toFixed(1);
+        } else if (edDrag.which === 'range') {
+          const a = Math.max(ra, Math.min(edDrag.anchor, rb));
+          const b = Math.max(ra, Math.min(time, rb));
+          const lo = Math.min(a, b);
+          const hi = Math.max(a, b);
+          if (hi - lo >= 0.1) {
+            edDrag.moved = true;
+            edDrag.lastTime = time;
+            if (st) st.value = lo.toFixed(1);
+            if (eEl) eEl.value = hi.toFixed(1);
+          }
+        } else if (edDrag.which === 'play') {
+          try { audio.currentTime = Math.max(0, Math.min(dur, time)); } catch (err) {}
+        }
+        syncEditorInputs();
+        drawEditorWave();
+      });
+      window.addEventListener('mouseup', () => {
+        if (edDrag && edDrag.which === 'range') {
+          if (edDrag.moved) {
+            if (edDrag.before) {
+              edHist.push(edDrag.before);
+              if (edHist.length > 80) edHist.shift();
+              edFuture.length = 0;
+              paintEditorHistory();
+            }
+            toast(L('حُدد المقطع'));
+          } else {
+            // نقرة واحدة = نقل وقت التشغيل فقط
+            const t2 = currentTrack();
+            const d2 = (t2 && t2.duration) || 0;
+            if (d2) { try { audio.currentTime = Math.max(0, Math.min(d2, edDrag.anchor)); } catch (err) {} }
+            drawEditorWave();
+          }
+        }
+        edDrag = null;
+      });
+      audio.addEventListener('timeupdate', () => { if (S.view.name === 'editor') { edTick(); drawEditorWave(); } });
+      audio.addEventListener('play', () => { if (S.view.name === 'editor') paintEditorPlay(); });
+      audio.addEventListener('pause', () => { if (S.view.name === 'editor') paintEditorPlay(); });
+    }
+    const t = currentTrack();
+    if (!t) return;
+    const dur = t.duration || 0;
+    if (edRangePath !== t.path) {
+      edRangePath = t.path;
+      edRange = { a: 0, b: dur || 0 };
+      edCuts = [];
+      edHist = [];
+      edFuture = [];
+      const set = (id, v) => { const el = $('#' + id); if (el) el.value = v; };
+      set('edStart', '0');
+      set('edEnd', dur ? dur.toFixed(1) : '0');
+      set('edFadeIn', '0');
+      set('edFadeOut', '0');
+      set('edVol', '1');
+      set('edSpeed', '1');
+      const vr = $('#edVolRange'); if (vr) vr.value = 100;
+      const sr = $('#edSpdRange'); if (sr) sr.value = 1;
+    } else if (!edRange.b) {
+      edRange.b = dur || 0;
+    }
+    applyEditorSliders();
+    const c = $('#edWave');
+    if (c && !c._bound) {
+      c._bound = true;
+      c.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        const t2 = currentTrack();
+        const d2 = (t2 && t2.duration) || 0;
+        if (!d2) return;
+        const r = c.getBoundingClientRect();
+        const mouseX = e.clientX - r.left;
+        const time = edXToTime(mouseX, r.width, d2);
+        const stEl = $('#edStart');
+        const enEl = $('#edEnd');
+        const start = Number((stEl || {}).value) || 0;
+        const end = Number((enEl || {}).value) || d2;
+        const span = Math.max(0.01, (edRange.b || d2) - (edRange.a || 0));
+        const tol = (14 / Math.max(1, r.width)) * span;
+        const ra = Math.max(0, Math.min(edRange.a || 0, d2));
+        const rb = Math.max(ra, Math.min(edRange.b || d2, d2));
+        const cur = Number(audio.currentTime) || 0;
+        const playX = ((cur - ra) / span) * Math.max(1, r.width);
+        const nearPlay = cur >= ra && cur <= rb && Math.abs(mouseX - playX) < 8;
+        if (Math.abs(time - start) < tol) {
+          edPushUndo();
+          edDrag = { which: 'start' };
+        } else if (Math.abs(time - end) < tol) {
+          edPushUndo();
+          edDrag = { which: 'end' };
+        } else if (nearPlay) {
+          edDrag = { which: 'play' };
+        } else {
+          // اسحب فوق الموجة لتحديد مقطع من - إلى
+          edDrag = { which: 'range', anchor: time, moved: false, before: edSnap() };
+          toast(L('اسحب لتحديد المقطع من - إلى'));
+        }
+        e.preventDefault();
+        drawEditorWave();
+      });
+    }
+    const page = document.querySelector('.ed-page');
+    if (page && !page._slWired) {
+      page._slWired = true;
+      ['#edVolRange', '#edSpdRange'].forEach((sel) => {
+        const inp = page.querySelector(sel);
+        if (!inp) return;
+        inp.addEventListener('pointerdown', () => { edPending = edSnap(); });
+        inp.addEventListener('keydown', () => { if (!edPending) edPending = edSnap(); });
+        inp.addEventListener('input', () => {
+          applyEditorSliders();
+          if (S.view.name === 'editor') {
+            edTick();
+            if (inp.id === 'edSpdRange' && !audio.paused) {
+              audio.playbackRate = Math.min(2, Math.max(0.5, Number(inp.value) || 1));
+            }
+          }
+        });
+        inp.addEventListener('change', () => {
+          if (edPending) {
+            edHist.push(edPending);
+            edPending = null;
+            if (edHist.length > 80) edHist.shift();
+            edFuture.length = 0;
+          }
+          paintEditorHistory();
+        });
+      });
+    }
+    if (edBufferPath !== t.path) await decodeEditorAudio();
+    syncEditorInputs();
+    drawEditorWave();
+  }
+
+  function fitEditorCanvas() {
+    const c = $('#edWave');
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    if (r.width > 0) {
+      c.width = Math.round(r.width);
+      c.height = Math.round(r.height) || 260;
+    }
+  }
 
   async function decodeEditorAudio() {
     const t = currentTrack();
     if (!t) return;
-    let b64 = '';
-    try { b64 = await api.readFile(t.path); } catch (e) { b64 = ''; }
-    if (!b64) return;
-    const binary = atob(b64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AC();
-    try { edBuffer = await ctx.decodeAudioData(bytes.buffer.slice(0)); } catch (e) { edBuffer = null; }
-    try { ctx.close(); } catch (e) {}
+    edBufferPath = t.path;
+    edBuffer = null;
+    edBuffer = await decodeAudioFile(t.path);
   }
 
   function syncEditorInputs() {
+    const t = currentTrack();
+    const dur = t ? (t.duration || 0) : 0;
     const s = Number(($('#edStart') || {}).value) || 0;
-    const e = Number(($('#edEnd') || {}).value) || 0;
-    const sl = $('#edWaveStart');
-    const el2 = $('#edWaveEnd');
-    if (sl) sl.textContent = fmt(s);
-    if (el2) el2.textContent = fmt(e);
-    const zl = $('#edZoomLbl');
-    if (zl) zl.textContent = edZoom + 'x';
+    const e = (Number(($('#edEnd') || {}).value) || dur);
+    const ra = Math.max(0, Math.min(edRange.a || 0, dur));
+    const rb = Math.max(ra + 0.01, Math.min(edRange.b || dur, dur));
+    const span = Math.max(0.001, rb - ra);
+    const txt = (id, v) => { const el = $('#' + id); if (el) el.textContent = fmt(v); };
+    txt('edTime0', ra);
+    txt('edTime1', rb);
+    txt('edTimeA', s);
+    txt('edTimeB', e);
+    const ta = $('#edTimeA');
+    const tb = $('#edTimeB');
+    if (ta) ta.style.left = Math.max(0, Math.min(100, ((s - ra) / span) * 100)) + '%';
+    if (tb) tb.style.left = Math.max(0, Math.min(100, ((e - ra) / span) * 100)) + '%';
+    const fi = Number(($('#edFadeIn') || {}).value) || 0;
+    const fo = Number(($('#edFadeOut') || {}).value) || 0;
+    const fiB = $('#edFadeInBtn');
+    const foB = $('#edFadeOutBtn');
+    if (fiB) fiB.classList.toggle('is-on', fi > 0);
+    if (foB) foB.classList.toggle('is-on', fo > 0);
+    paintEditorHistory();
+    paintEditorPlay();
+  }
+
+  function edAccentRgb() {
+    const v = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim();
+    const m = /^#([0-9a-f]{6})$/i.exec(v);
+    if (!m) return '255,65,54';
+    const n = parseInt(m[1], 16);
+    return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+  }
+
+  function edAccent2Rgb() {
+    const v = (getComputedStyle(document.documentElement).getPropertyValue('--accent2') || '').trim();
+    const m = /^#([0-9a-f]{6})$/i.exec(v);
+    if (!m) return '255,138,42';
+    const n = parseInt(m[1], 16);
+    return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
   }
 
   function drawEditorWave() {
     const c = $('#edWave');
     if (!c) return;
     const ctx = c.getContext('2d');
-    const w = c.width, h = c.height;
+    const w = c.width;
+    const h = c.height;
     ctx.clearRect(0, 0, w, h);
-    // background
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#0f0f16');
-    bg.addColorStop(1, '#07070a');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-    // center line
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
     const t = currentTrack();
     const dur = t ? (t.duration || 0) : 0;
-    if (!edBuffer || !dur) {
-      ctx.fillStyle = '#666';
+    if (!edBuffer || !dur || edRangePath !== t.path) {
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
       ctx.font = '13px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(L('جاري تحميل الموجة...'), w / 2, h / 2);
+      syncEditorInputs();
       return;
     }
+    const ra = Math.max(0, Math.min(edRange.a || 0, dur));
+    const rb = Math.max(ra + 0.05, Math.min(edRange.b || dur, dur));
+    const span = rb - ra;
     const data = edBuffer.getChannelData(0);
     const samples = data.length;
-    const start = Number(($('#edStart') || {}).value) || 0;
-    const end = Number(($('#edEnd') || {}).value) || dur;
-    const viewStart = 0;
-    const viewEnd = dur / edZoom;
-    const spp = samples / dur * (viewEnd - viewStart) / w;
-    // draw filled waveform (top + bottom)
-    const topPath = [];
-    const botPath = [];
-    for (let x = 0; x < w; x++) {
-      const t0 = viewStart + (x / w) * (viewEnd - viewStart);
-      const i0 = Math.floor(t0 * (samples / dur));
-      let min = 0, max = 0;
-      const block = Math.max(1, Math.floor(spp));
-      for (let j = 0; j < block; j++) {
-        const v = data[i0 + j] || 0;
-        if (v < min) min = v;
-        if (v > max) max = v;
+    const startRaw = Number(($('#edStart') || {}).value) || 0;
+    const endRaw = Number(($('#edEnd') || {}).value) || dur;
+    const start = Math.max(ra, Math.min(startRaw, rb));
+    const end = Math.max(start, Math.min(endRaw, rb));
+    const sx = ((start - ra) / span) * w;
+    const ex = ((end - ra) / span) * w;
+    const acc = edAccentRgb();
+    const acc2 = edAccent2Rgb();
+    const mid = h / 2;
+    const ampMax = h * 0.42;
+    const step = 3;
+    const n = Math.max(1, Math.floor(w / step));
+    const per = span / n;
+    const amps = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const t0 = ra + i * per;
+      const t1 = t0 + per;
+      const i0 = Math.max(0, Math.floor((t0 / dur) * samples));
+      const i1 = Math.min(samples, Math.max(i0 + 1, Math.floor((t1 / dur) * samples)));
+      const st = Math.max(1, Math.floor((i1 - i0) / 300));
+      let mx = 0;
+      for (let j = i0; j < i1; j += st) {
+        const v = Math.abs(data[j] || 0);
+        if (v > mx) mx = v;
       }
-      const yMax = h / 2 - max * (h / 2) * 0.9;
-      const yMin = h / 2 - min * (h / 2) * 0.9;
-      topPath.push(yMax);
-      botPath.push(yMin);
+      amps[i] = mx;
     }
-    // top half fill
+    const bars = (style, from, to) => {
+      ctx.fillStyle = style;
+      for (let i = from; i < to; i++) {
+        const a = Math.max(0.04, amps[i]);
+        const bh = Math.max(2, a * ampMax * 2);
+        const x = i * step + 0.5;
+        const y = mid - bh / 2;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, 2, bh, 1);
+        else ctx.rect(x, y, 2, bh);
+        ctx.fill();
+      }
+    };
+    bars('rgba(255,255,255,0.22)', 0, n);
+    ctx.fillStyle = 'rgba(' + acc + ',0.07)';
+    ctx.fillRect(sx, 0, Math.max(0, ex - sx), h);
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, 'rgb(' + acc + ')');
+    grad.addColorStop(1, 'rgb(' + acc2 + ')');
+    ctx.save();
     ctx.beginPath();
-    ctx.moveTo(0, h / 2);
-    for (let x = 0; x < w; x++) ctx.lineTo(x, topPath[x]);
-    ctx.lineTo(w - 1, h / 2);
-    ctx.closePath();
-    const g1 = ctx.createLinearGradient(0, 0, 0, h / 2);
-    g1.addColorStop(0, 'rgba(255,138,42,0.55)');
-    g1.addColorStop(1, 'rgba(255,138,42,0.12)');
-    ctx.fillStyle = g1;
-    ctx.fill();
-    // bottom half fill
-    ctx.beginPath();
-    ctx.moveTo(0, h / 2);
-    for (let x = 0; x < w; x++) ctx.lineTo(x, botPath[x]);
-    ctx.lineTo(w - 1, h / 2);
-    ctx.closePath();
-    const g2 = ctx.createLinearGradient(0, h / 2, 0, h);
-    g2.addColorStop(0, 'rgba(255,45,45,0.12)');
-    g2.addColorStop(1, 'rgba(255,45,45,0.45)');
-    ctx.fillStyle = g2;
-    ctx.fill();
-    // outline
-    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = 0; x < w; x++) {
-      if (x === 0) ctx.moveTo(x, topPath[x]); else ctx.lineTo(x, topPath[x]);
+    ctx.rect(sx, 0, Math.max(0, ex - sx), h);
+    ctx.clip();
+    bars(grad, 0, n);
+    ctx.restore();
+    // تعتيم ما خارج التحديد حتى يظهر المقطع المحدد بوضوح
+    if (sx > 0) { ctx.fillStyle = 'rgba(6,6,10,0.36)'; ctx.fillRect(0, 0, sx, h); }
+    if (ex < w) { ctx.fillStyle = 'rgba(6,6,10,0.36)'; ctx.fillRect(ex, 0, w - ex, h); }
+    // removed (cut) parts
+    for (const cut of edCuts) {
+      const ca = Math.max(ra, Math.min(cut[0], rb));
+      const cb = Math.max(ra, Math.min(cut[1], rb));
+      if (cb <= ca) continue;
+      const x0 = ((ca - ra) / span) * w;
+      const x1 = ((cb - ra) / span) * w;
+      const cw = Math.max(1, x1 - x0);
+      ctx.save();
+      ctx.fillStyle = 'rgba(10,10,14,0.72)';
+      ctx.fillRect(x0, 0, cw, h);
+      ctx.beginPath();
+      ctx.rect(x0, 0, cw, h);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 1;
+      for (let d = -h; d < cw + h; d += 12) {
+        ctx.beginPath();
+        ctx.moveTo(x0 + d, h);
+        ctx.lineTo(x0 + d + h, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(255,65,54,0.8)';
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x0, 0); ctx.lineTo(x0, h);
+      ctx.moveTo(x1, 0); ctx.lineTo(x1, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
-    ctx.stroke();
-    ctx.beginPath();
-    for (let x = 0; x < w; x++) {
-      if (x === 0) ctx.moveTo(x, botPath[x]); else ctx.lineTo(x, botPath[x]);
-    }
-    ctx.stroke();
-    // selection overlay
-    const sx = (start - viewStart) / (viewEnd - viewStart) * w;
-    const ex = (end - viewStart) / (viewEnd - viewStart) * w;
-    ctx.fillStyle = 'rgba(255, 138, 42, 0.16)';
-    ctx.fillRect(sx, 0, ex - sx, h);
-    // dim outside selection
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.fillRect(0, 0, Math.max(0, sx), h);
-    ctx.fillRect(Math.min(w, ex), 0, Math.max(0, w - ex), h);
-    // handles
-    ctx.strokeStyle = '#ff8a2a';
+    // brackets
+    const rad = 10;
+    const top = 6;
+    const bot = h - 6;
+    ctx.strokeStyle = 'rgb(' + acc + ')';
     ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(ex, 0); ctx.lineTo(ex, h); ctx.stroke();
-    // handle grips
-    ctx.fillStyle = '#ff8a2a';
-    ctx.fillRect(sx - 4, h / 2 - 12, 8, 24);
-    ctx.fillRect(ex - 4, h / 2 - 12, 8, 24);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const leftX = Math.max(1, sx);
+    const rightX = Math.min(w - 1, ex);
+    ctx.beginPath();
+    ctx.moveTo(leftX + rad, top); ctx.lineTo(leftX, top); ctx.lineTo(leftX, bot); ctx.lineTo(leftX + rad, bot);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(rightX - rad, top); ctx.lineTo(rightX, top); ctx.lineTo(rightX, bot); ctx.lineTo(rightX - rad, bot);
+    ctx.stroke();
+    for (const gx of [leftX, rightX]) {
+      const x0 = Math.max(1, Math.min(w - 13, gx - 6));
+      ctx.fillStyle = 'rgb(' + acc + ')';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x0, mid - 22, 12, 44, 6);
+      else ctx.rect(x0, mid - 22, 12, 44);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fillRect(x0 + 5, mid - 14, 2, 28);
+    }
+    // playhead
+    const cur = Number(audio.currentTime) || 0;
+    if (S.current === t.id && cur >= ra && cur <= rb) {
+      const px = ((cur - ra) / span) * w;
+      ctx.fillStyle = 'rgba(255,255,255,0.96)';
+      ctx.fillRect(px - 1.25, top, 2.5, bot - top);
+      ctx.beginPath();
+      ctx.arc(px, top, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
     syncEditorInputs();
   }
+
+  /* ================= صفحة الإعدادات ================= */
 
   /* ================= صفحة الإعدادات ================= */
 
@@ -3474,26 +4400,7 @@
     S.scan = null;
     paintScan();
 
-    // استعادة آخر أغنية (متوقفة) من الجلسة السابقة
-    if (!S.current && ST.last && byId.has(ST.last.id)) {
-      const t = byId.get(ST.last.id);
-      S.current = t.id;
-      const all = T.map((x) => x.id);
-      const qi = all.indexOf(t.id);
-      S.queue = all.length ? all : [t.id];
-      S.qIndex = qi >= 0 ? qi : 0;
-      if (t.url && /^(https?|benmedia):/i.test(t.url)) audio.crossOrigin = 'anonymous'; else audio.crossOrigin = null;
-      audio.src = t.url;
-      audio.volume = ST.settings.volume;
-      updateMediaSession(t);
-      setAmbient(t.cover);
-      audio.addEventListener('loadedmetadata', () => {
-        if (ST.last && ST.last.id === S.current && ST.last.pos > 0 && isFinite(audio.duration)) {
-          audio.currentTime = Math.min(ST.last.pos, Math.max(0, audio.duration - 1));
-        }
-        paintProgress();
-      }, { once: true });
-    }
+    // لا تحمّل آخر أغنية تلقائياً — يبقى المشغل فارغاً حتى يختار المستخدم أغنية.
 
     renderTabs();
     renderView();

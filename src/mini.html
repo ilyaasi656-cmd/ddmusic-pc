@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file:; media-src 'self' file: https: benmedia: http://127.0.0.1:*; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file: https: http:; media-src 'self' file: https: benmedia: http://127.0.0.1:*; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'" />
   <title>Ben music Mini</title>
   <style>
     * { box-sizing: border-box; }
@@ -45,14 +45,15 @@
     .btn.main svg { width: 20px; height: 20px; }
     .close {
       position: absolute; top: 6px; left: 6px;
-      width: 20px; height: 20px; border-radius: 50%;
+      width: 22px; height: 22px; border-radius: 50%;
       display: grid; place-items: center;
-      background: rgba(255,255,255,0.08); color: #c9c9d1;
+      background: transparent; color: #b9b9c2;
       border: 0; cursor: pointer;
       -webkit-app-region: no-drag;
-      font-size: 12px;
+      transition: background 0.15s ease, color 0.15s ease;
     }
-    .close:hover { background: rgba(255,255,255,0.18); color: #fff; }
+    .close svg { width: 12px; height: 12px; display: block; }
+    .close:hover { background: rgba(255,255,255,0.1); color: #fff; }
     .bar {
       position: absolute; inset: 0;
       border-radius: 18px;
@@ -86,7 +87,7 @@
 <body>
   <div class="tab" id="tabIcon" title="Ben music">♪</div>
   <div class="bar">
-    <button class="close" id="closeBtn" title="إغلاق">×</button>
+    <button class="close" id="closeBtn" title="إغلاق" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="art" id="art"></div>
     <div class="info">
       <div class="t" id="title">Ben music Mini</div>
