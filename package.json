@@ -1,7 +1,7 @@
 {
   "name": "ben-music",
   "productName": "Ben music",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Ben music — مشغل موسيقى لجهاز الكمبيوتر",
   "main": "main.js",
   "private": true,
