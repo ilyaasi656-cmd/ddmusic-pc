@@ -6,12 +6,31 @@
   "main": "main.js",
   "private": true,
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder --win",
+    "dist:publish": "electron-builder --win --publish=github"
+  },
+  "build": {
+    "appId": "com.benmusic.app",
+    "productName": "Ben music",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "src/**/*", "assets/**/*", "package.json"],
+    "win": { "target": "nsis" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ilyaasi656-cmd",
+        "repo": "ddmusic-pc"
+      }
+    ]
   },
   "dependencies": {
+    "electron-updater": "^6.8.3",
     "music-metadata": "^11.9.0"
   },
   "devDependencies": {
-    "electron": "39.8.10"
+    "electron": "39.8.10",
+    "electron-builder": "^26.18.0"
   }
 }

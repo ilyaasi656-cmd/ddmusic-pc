@@ -10,6 +10,57 @@ const { execFile } = require('node:child_process');
 const { Readable } = require('node:stream');
 const { pathToFileURL } = require('node:url');
 
+// التحديث التلقائي (electron-updater) — يتحقق من GitHub Releases.
+let autoUpdater = null;
+try {
+  autoUpdater = require('electron-updater').autoUpdater;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+} catch (e) {
+  autoUpdater = null;
+}
+
+function sendUpdate(channel, data) {
+  try {
+    if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send(channel, data || {});
+  } catch (e) {}
+}
+
+if (autoUpdater) {
+  autoUpdater.on('checking-for-update', () => {
+    sendUpdate('update:checking');
+  });
+  autoUpdater.on('update-available', (info) => {
+    sendUpdate('update:available', info);
+  });
+  autoUpdater.on('update-not-available', (info) => {
+    sendUpdate('update:none', info);
+  });
+  autoUpdater.on('download-progress', (p) => {
+    sendUpdate('update:progress', p);
+  });
+  autoUpdater.on('update-downloaded', (info) => {
+    sendUpdate('update:downloaded', info);
+    try {
+      const { dialog } = require('electron');
+      if (mainWin && !mainWin.isDestroyed()) {
+        dialog.showMessageBox(mainWin, {
+          type: 'info',
+          title: uiLang() === 'en' ? 'Update ready' : 'تحديث جاهز',
+          message: uiLang() === 'en' ? 'A new version has been downloaded. Restart now to install it?' : 'تم تنزيل إصدار جديد. هل تريد إعادة التشغيل الآن لتثبيته؟',
+          buttons: uiLang() === 'en' ? ['Restart', 'Later'] : ['إعادة تشغيل', 'لاحقًا'],
+          defaultId: 0
+        }).then((r) => {
+          if (r.response === 0) { try { autoUpdater.quitAndInstall(); } catch (e) {} }
+        });
+      }
+    } catch (e) {}
+  });
+  autoUpdater.on('error', (err) => {
+    sendUpdate('update:error', { message: String((err && err.message) || err) });
+  });
+}
+
 // لا تحفظ أغاني الإنترنت في كاش الجهاز إلا عند الضغط على زر التنزيل.
 app.commandLine.appendSwitch('disable-http-cache');
 // تخفيف استهلاك الذاكرة (بدون تغيير تجربة الاستخدام).
@@ -2206,6 +2257,23 @@ ipcMain.handle('cloud:switch', async (_e, payload) => {
 });
 ipcMain.handle('cloud:sync', async () => cloudSync());
 
+// تحديثات التطبيق (auto-update)
+ipcMain.handle('update:check', async () => {
+  if (!autoUpdater) return { ok: false, reason: 'no-updater' };
+  try {
+    const r = await autoUpdater.checkForUpdates();
+    return { ok: true, updateInfo: r && r.updateInfo };
+  } catch (e) {
+    return { ok: false, reason: String((e && e.message) || e) };
+  }
+});
+ipcMain.handle('update:install', async () => {
+  if (!autoUpdater) return { ok: false, reason: 'no-updater' };
+  try { autoUpdater.quitAndInstall(); return { ok: true }; }
+  catch (e) { return { ok: false, reason: String((e && e.message) || e) }; }
+});
+ipcMain.handle('app:info', async () => ({ version: app.getVersion(), name: app.getName() }));
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -2278,6 +2346,12 @@ if (!gotLock) {
     createWindow();
     scanAll();
     createTray();
+    // تحقق من التحديثات بعد تشغيل التطبيق (تأخير بسيط)
+    setTimeout(() => {
+      if (autoUpdater) {
+        try { autoUpdater.checkForUpdates().catch(() => {}); } catch (e) {}
+      }
+    }, 8000);
     setTimeout(() => { if (cloud.session) cloudSync(); }, 5000);
     setInterval(() => { if (cloud.session && !cloudBusy) cloudSync(); }, 10 * 60 * 1000);
   });

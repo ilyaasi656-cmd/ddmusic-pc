@@ -1526,7 +1526,6 @@
         <button class="disc-refresh${loading && d ? ' is-loading' : ''}" id="discRefresh" data-act="discover-refresh" title="${L('تحديث')}">${ICON.scan}<span>${L('تحديث')}</span></button>
       </div>`;
     h += `<div class="disc-media">
-      <div class="disc-sec-head"><h2>${L('ألبومات وفنانون')}</h2><span>${L('ابحث باسم الألبوم أو الفنان واستمع إلى أغانيه')}</span></div>
       <div class="search disc-search"><span>${ICON.search}</span><input id="discMediaSearch" placeholder="${L('ابحث عن ألبوم أو فنان…')}" value="${esc(S.mediaQuery || '')}" /></div>
       <div class="disc-albums" id="discAlbums">${discAlbumsHTML()}</div>
     </div>`;
@@ -4456,6 +4455,21 @@
       paintScan();
     });
     api.onLibrary((data) => { if (ST) onLibrary(data); });
+    if (api.onUpdateAvailable) {
+      api.onUpdateAvailable((info) => {
+        const v = (info && info.version) || '';
+        toast(L('تحديث متوفر') + (v ? ' (v' + v + ')' : ''));
+      });
+    }
+    if (api.onUpdateDownloaded) {
+      api.onUpdateDownloaded((info) => {
+        const v = (info && info.version) || '';
+        toast(L('تم تنزيل التحديث، أعد تشغيل التطبيق') + (v ? ' (v' + v + ')' : ''));
+      });
+    }
+    if (api.onUpdateError) {
+      api.onUpdateError((e) => { if (e && e.message) console.warn('update err', e.message); });
+    }
     if (api.onCloudState) {
       api.onCloudState((s) => {
         if (!s) return;
