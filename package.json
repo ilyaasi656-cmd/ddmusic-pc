@@ -8,7 +8,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win",
-    "dist:publish": "electron-builder --win --publish=github"
+    "dist:publish": "electron-builder --win --publish=always"
   },
   "build": {
     "appId": "com.benmusic.app",
